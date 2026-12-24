@@ -352,7 +352,7 @@ class PluginTemplate(Plugin):
             self.add_action("pytest ausführen (ohne pytest-Plugins)",
                             QIcon(),
                             lambda: run_pytest_from_ui(self),
-                            tool_tip="Führt pytest für das aktuelle Plugin über die Benutzeroberäche aus.\n"
+                            tool_tip="Führt pytest für das aktuelle Plugin über die Benutzeroberfläche aus.\n"
                                      "tests.py: run_pytest_from_ui-Funktion wird aufgerufen.\n\n"
                                      "Kann möglicherweise nur einmalig ausgeführt werden "
                                      "(QGIS CRASH DANACH MÖGLICH).\n\n"
