@@ -237,6 +237,9 @@ class PytestUIPlugin:
                                     returncode=self.pytest_module.ExitCode.INTERRUPTED)
 
         self.dialog.set_current_test(nodeid)
+        if self.dialog.is_canceled():
+            self.pytest_module.exit("Ausführung durch Benutzer abgebrochen",
+                                    returncode=self.pytest_module.ExitCode.INTERRUPTED)
 
     def pytest_runtest_logreport(self, report: object) -> None:
         """ Count a test after its teardown phase.
