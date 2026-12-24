@@ -351,14 +351,13 @@ def run_pytest_from_ui(plugin):
                                 f"Die Umgebungsvariablen-Datei ist ungültig:\n{env_file}\n\n{error}")
             return
 
-    dialog = PytestStatusDialog(plugin.iface.mainWindow())
-    dialog.show()
-
-    code = None
-    previous_environment = {}
-
     # open the log file and set the file object as std-target
     with python_log_file.open("w+") as file:
+        dialog = PytestStatusDialog(plugin.iface.mainWindow())
+        dialog.show()
+
+        code = None
+        previous_environment = {}
         try:
             previous_environment = apply_pytest_environment_variables(pytest_environment)
 
