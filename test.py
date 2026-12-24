@@ -55,10 +55,12 @@ def apply_pytest_environment_variables(variables: dict) -> dict:
         :param variables: environment variable names and values
         :return: previous environment state
     """
-    previous_state = {}
+    previous_state = {
+        name: os.environ.get(name, _MISSING_ENVIRONMENT_VALUE)
+        for name in variables
+    }
 
     for name, value in variables.items():
-        previous_state[name] = os.environ.get(name, _MISSING_ENVIRONMENT_VALUE)
         os.environ[name] = value
 
     return previous_state
