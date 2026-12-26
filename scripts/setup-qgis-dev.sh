@@ -12,9 +12,11 @@ Usage: bash scripts/setup-qgis-dev.sh [QGIS installation directory]
 Examples:
     bash scripts/setup-qgis-dev.sh
     bash scripts/setup-qgis-dev.sh 'C:\Program Files\QGIS 3.40.7'
+    bash scripts/setup-qgis-dev.sh /usr/share/qgis
 
-The argument takes precedence over QGIS_ROOT. If neither is set, the newest
-installation under C:\Program Files\QGIS* is selected.
+The argument takes precedence over QGIS_ROOT. On Windows, the newest
+installation under C:\Program Files\QGIS* is selected by default. On Linux,
+the installation is detected from the qgis command.
 EOF
 }
 
@@ -35,11 +37,16 @@ case "${1:-}" in
         ;;
 esac
 
-case "$(uname -s)" in
+platform="$(uname -s)"
+case "$platform" in
     CYGWIN*|MINGW*|MSYS*)
+        platform="windows"
+        ;;
+    Linux*)
+        platform="linux"
         ;;
     *)
-        printf '%s\n' 'This setup script only supports Windows.' >&2
+        printf '%s\n' 'This setup script supports Windows (Git Bash) and Linux.' >&2
         exit 1
         ;;
 esac
@@ -55,14 +62,14 @@ if [[ -f "$workspace_dir/.gitmodules" ]] && git -C "$workspace_dir" rev-parse --
 fi
 
 if [[ -n "$requested_root" ]]; then
-    if command -v cygpath >/dev/null 2>&1; then
+    if [[ "$platform" == "windows" ]] && command -v cygpath >/dev/null 2>&1; then
         requested_root="$(cygpath -u "$requested_root")"
     fi
     qgis_root="$(cd "$requested_root" 2>/dev/null && pwd)" || {
         printf 'QGIS installation does not exist: %s\n' "$requested_root" >&2
         exit 1
     }
-else
+elif [[ "$platform" == "windows" ]]; then
     candidates=()
     for candidate in /c/Program\ Files/QGIS*; do
         [[ -d "$candidate/apps" ]] && candidates+=("$candidate")
@@ -75,63 +82,118 @@ else
     fi
 
     qgis_root="$(printf '%s\n' "${candidates[@]}" | sort -V | tail -n 1)"
-fi
-
-python_candidates=()
-for candidate in "$qgis_root"/apps/Python3*; do
-    [[ -x "$candidate/python.exe" ]] && python_candidates+=("$candidate")
-done
-if [[ ${#python_candidates[@]} -eq 0 ]]; then
-    printf 'Could not find apps\\Python3*\\python.exe below %s\n' "$qgis_root" >&2
-    exit 1
-fi
-python_dir="$(printf '%s\n' "${python_candidates[@]}" | sort -V | tail -n 1)"
-
-qgis_app_dir=""
-for qgis_env_name in qgis-ltr-dev qgis-dev qgis-ltr qgis; do
-    candidate="$qgis_root/apps/$qgis_env_name"
-    if [[ -d "$candidate/python/qgis" ]]; then
-        qgis_app_dir="$candidate"
-        break
-    fi
-done
-if [[ -z "$qgis_app_dir" ]]; then
-    printf 'Could not find the QGIS Python package below %s\\apps.\n' "$qgis_root" >&2
-    exit 1
-fi
-
-if command -v cygpath >/dev/null 2>&1; then
-    qgis_root_windows="$(cygpath -w "$qgis_root")"
-    qgis_python_windows="$(cygpath -w "$qgis_app_dir/python")"
 else
-    qgis_root_windows="$qgis_root"
-    qgis_python_windows="$qgis_app_dir/python"
+    qgis_command="$(command -v qgis || true)"
+    if [[ -z "$qgis_command" ]]; then
+        printf '%s\n' 'Could not find the qgis command on PATH.' >&2
+        printf '%s\n' 'Pass the QGIS installation directory as the first argument or set QGIS_ROOT.' >&2
+        exit 1
+    fi
+
+    qgis_prefix="$(cd "$(dirname "$qgis_command")/.." && pwd)"
+    if [[ -d "$qgis_prefix/share/qgis" ]]; then
+        qgis_root="$qgis_prefix/share/qgis"
+    else
+        qgis_root="$qgis_prefix"
+    fi
+fi
+
+if [[ "$platform" == "windows" ]]; then
+    python_candidates=()
+    for candidate in "$qgis_root"/apps/Python3*; do
+        [[ -x "$candidate/python.exe" ]] && python_candidates+=("$candidate")
+    done
+    if [[ ${#python_candidates[@]} -eq 0 ]]; then
+        printf 'Could not find apps\\Python3*\\python.exe below %s\n' "$qgis_root" >&2
+        exit 1
+    fi
+    python_dir="$(printf '%s\n' "${python_candidates[@]}" | sort -V | tail -n 1)"
+
+    qgis_app_dir=""
+    for qgis_env_name in qgis-ltr-dev qgis-dev qgis-ltr qgis; do
+        candidate="$qgis_root/apps/$qgis_env_name"
+        if [[ -d "$candidate/python/qgis" ]]; then
+            qgis_app_dir="$candidate"
+            break
+        fi
+    done
+    if [[ -z "$qgis_app_dir" ]]; then
+        printf 'Could not find the QGIS Python package below %s\\apps.\n' "$qgis_root" >&2
+        exit 1
+    fi
+
+    if command -v cygpath >/dev/null 2>&1; then
+        qgis_root_env="$(cygpath -w "$qgis_root")"
+        qgis_python_env="$(cygpath -w "$qgis_app_dir/python")"
+    else
+        qgis_root_env="$qgis_root"
+        qgis_python_env="$qgis_app_dir/python"
+    fi
+    python_executable="$python_dir/python.exe"
+    venv_python="$workspace_dir/.venv/Scripts/python.exe"
+    qgis_env_name="$(basename "$qgis_app_dir")"
+else
+    python_executable="$(command -v python3 || true)"
+    if [[ -z "$python_executable" ]]; then
+        printf '%s\n' 'Could not find python3 on PATH.' >&2
+        exit 1
+    fi
+    if ! env -u PYTHONHOME PYTHONNOUSERSITE=1 "$python_executable" -c 'from qgis.core import Qgis' >/dev/null 2>&1; then
+        printf 'The selected Python interpreter cannot import QGIS: %s\n' "$python_executable" >&2
+        printf '%s\n' 'Install QGIS Python bindings for this Python version or select a matching interpreter.' >&2
+        exit 1
+    fi
+    qgis_python_dir=""
+    for candidate in "$qgis_root/python" "$qgis_root/share/qgis/python" "$qgis_root/apps/qgis/python"; do
+        if [[ -d "$candidate/pyplugin_installer" ]]; then
+            qgis_python_dir="$candidate"
+            break
+        fi
+    done
+    if [[ -z "$qgis_python_dir" ]]; then
+        printf 'Could not find pyplugin_installer in the QGIS Python directories below %s.\n' "$qgis_root" >&2
+        printf '%s\n' 'Pass the QGIS installation directory as the first argument or set QGIS_ROOT.' >&2
+        exit 1
+    fi
+    qgis_root_env="$qgis_root"
+    qgis_env_name="system"
+    venv_python="$workspace_dir/.venv/bin/python"
 fi
 
 venv_dir="$workspace_dir/.venv"
-venv_python="$venv_dir/Scripts/python.exe"
 marker_file="$venv_dir/.qgis-dev-root"
 recreate=true
 
 if [[ -x "$venv_python" && -f "$marker_file" ]]; then
     configured_root="$(tr -d '\r\n' < "$marker_file")"
-    if [[ "${configured_root,,}" == "${qgis_root_windows,,}" ]]; then
-        recreate=false
+    if [[ "$platform" == "windows" ]]; then
+        if [[ "${configured_root,,}" == "${qgis_root_env,,}" ]]; then
+            recreate=false
+        fi
+    else
+        if [[ "$configured_root" == "$qgis_root_env" ]]; then
+            recreate=false
+        fi
     fi
 fi
 
 if $recreate; then
     if [[ -e "$venv_dir" ]]; then
-        printf 'Replacing the existing .venv because it was not created for %s.\n' "$qgis_root_windows"
+        printf 'Replacing the existing .venv because it was not created for %s.\n' "$qgis_root_env"
         rm -rf "$venv_dir"
     fi
-    printf 'Creating .venv with %s ...\n' "$python_dir/python.exe"
-    env -u PYTHONHOME "$python_dir/python.exe" -m venv --system-site-packages "$venv_dir"
+    printf 'Creating .venv with %s ...\n' "$python_executable"
+    env -u PYTHONHOME "$python_executable" -m venv --system-site-packages "$venv_dir"
 fi
 
-site_packages="$venv_dir/Lib/site-packages"
-printf '%s\n' "$qgis_python_windows" > "$site_packages/qgis-dev.pth"
-printf '%s\n' "$qgis_root_windows" > "$marker_file"
+if [[ "$platform" == "windows" ]]; then
+    site_packages="$venv_dir/Lib/site-packages"
+    printf '%s\n' "$qgis_python_env" > "$site_packages/qgis-dev.pth"
+else
+    site_packages="$("$venv_python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+    printf '%s\n' "$qgis_python_dir" > "$site_packages/qgis-dev.pth"
+fi
+printf '%s\n' "$qgis_root_env" > "$marker_file"
 
 # QGIS installations do not consistently include development tools. Ignore the
 # user's site-packages here so every checkout gets its own pinned pytest and
@@ -141,20 +203,23 @@ env -u PYTHONHOME PYTHONNOUSERSITE=1 "$venv_python" -m pip install \
     --disable-pip-version-check \
     --requirement "$workspace_dir/requirements-dev.txt"
 
-qgis_env_name="$(basename "$qgis_app_dir")"
 cat > "$workspace_dir/.env" <<EOF
 # Generated by scripts/setup-qgis-dev.sh; machine-local and intentionally ignored.
-QGIS_ROOT=$qgis_root_windows
+QGIS_ROOT=$qgis_root_env
 QGIS_ENVNAME=$qgis_env_name
 PYTHONNOUSERSITE=1
 EOF
 
 printf 'Checking the environment ...\n'
-env -u PYTHONHOME PYTHONNOUSERSITE=1 "$venv_python" -c 'import sys, pytest; from qgis.core import Qgis; print(f"Python {sys.version.split()[0]}, QGIS {Qgis.version()}, pytest {pytest.__version__}")'
+env -u PYTHONHOME PYTHONNOUSERSITE=1 "$venv_python" -c 'import sys, pytest; from pyplugin_installer import installer; from qgis.core import Qgis; print(f"Python {sys.version.split()[0]}, QGIS {Qgis.version()}, pytest {pytest.__version__}")'
 
 cat <<'EOF'
 
 QGIS development environment is ready.
 Reload the VS Code window. The workspace selects .venv automatically.
-Do not start VS Code through python-qgis*.bat and do not set PYTHONHOME.
 EOF
+if [[ "$platform" == "windows" ]]; then
+    printf '%s\n' 'Do not start VS Code through python-qgis*.bat and do not set PYTHONHOME.'
+else
+    printf '%s\n' 'The QGIS Python bindings are supplied by the system Python; do not set PYTHONHOME.'
+fi

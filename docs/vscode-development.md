@@ -9,27 +9,25 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Requirements:
 
-- QGIS installed through the Windows standalone installer or OSGeo4W
-- Git Bash
+- Windows: QGIS installed through the standalone installer or OSGeo4W, and Git
+  Bash
+- Linux: QGIS installed with Python bindings available to `python3`
 - the VS Code extensions recommended by this workspace
 
-From Git Bash in the plugin root, run:
+From a terminal in the plugin root, run:
 
 ```bash
 bash scripts/setup-qgis-dev.sh
 ```
 
-Without an argument, the script uses `QGIS_ROOT` when it is set; otherwise, it
-finds the newest installation below `C:\Program Files\QGIS*`. To use a
-particular standalone or OSGeo4W installation, pass its root directory
-explicitly:
+The argument takes precedence over `QGIS_ROOT`. On Windows, run the script from
+Git Bash, not WSL. Without an argument, the script uses `QGIS_ROOT` when set;
+otherwise, it finds the newest installation below `C:\Program Files\QGIS*`.
+For a particular standalone or OSGeo4W installation, pass its root directory:
 
 ```bash
 bash scripts/setup-qgis-dev.sh 'C:\Program Files\QGIS 3.40.7'
 ```
-
-An explicit argument takes precedence over `QGIS_ROOT`. Run the script from Git
-Bash, not WSL, because it creates and invokes Windows executables.
 
 For an OSGeo4W installation, pass the OSGeo4W root rather than its QGIS app
 directory. For example, a debug build at `C:\OSGeo4W\apps\qgis-ltr-dev` is
@@ -43,9 +41,16 @@ When a root contains multiple QGIS environments, the script selects the first
 available environment in this order: `qgis-ltr-dev`, `qgis-dev`, `qgis-ltr`,
 then `qgis`.
 
-Then reload the VS Code window. The shared workspace settings select
-`.venv\Scripts\python.exe`. If VS Code has cached a previously selected
-interpreter, run **Python: Select Interpreter** once and choose that file.
+On Linux, the script uses `QGIS_ROOT` or the supplied directory if provided;
+otherwise, it detects the QGIS installation from the `qgis` command on `PATH`.
+For example, `/usr/share/qgis` is a valid explicit installation directory. The
+script uses `python3` and requires that it can import `qgis.core`; distro
+installations typically provide the bindings as system Python packages.
+
+Then reload the VS Code window. The shared workspace settings point to `.venv`
+so VS Code can discover the platform-specific interpreter. If VS Code has
+cached a previously selected interpreter, run **Python: Select Interpreter**
+once and choose the interpreter in `.venv`.
 
 The setup script also initializes the repository's Git submodules. Empty
 submodule directories contain no Python source, so neither Python nor an IDE can
@@ -72,14 +77,15 @@ file sets `PYTHONHOME` and replaces much of `PATH`; those process-wide values ar
 inherited by unrelated Python tools and can prevent linters or virtual
 environments from starting.
 
-The setup uses QGIS's real executable under `apps\Python3*\python.exe` to create
-a project-local virtual environment that can access QGIS's bundled packages. A
-`.pth` file adds the selected environment's Python package directory, such as
-`apps\qgis-ltr-dev\python`, `apps\qgis-dev\python`, `apps\qgis-ltr\python`, or
-`apps\qgis\python`. On Windows, the `qgis` package then reads QGIS's own
-environment file and registers the native DLL directories when it is imported.
-This gives VS Code a normal interpreter without applying QGIS's process-wide
-environment to VS Code itself.
+On Windows, the setup uses QGIS's real executable under `apps\Python3*\python.exe`
+to create a project-local virtual environment that can access QGIS's bundled
+packages. A `.pth` file adds the selected environment's Python package directory.
+The `qgis` package then reads QGIS's own environment file and registers the
+native DLL directories when it is imported. On Linux, the setup uses `python3`
+with system site packages for the distro-provided QGIS bindings and adds the
+QGIS Python directory to the venv. This exposes QGIS modules such as
+`pyplugin_installer` and `processing` to pytest and VS Code without applying
+QGIS's process-wide environment to VS Code itself.
 
 A virtual environment made with a separately installed Python is not compatible
 with the native QGIS bindings unless its Python major/minor version and ABI match
@@ -111,8 +117,11 @@ removes an inherited `PYTHONHOME` before invoking Python.
 
 ## Troubleshooting
 
-- If `qgis` cannot be imported, rerun the setup script with the exact QGIS
-  installation directory and reload VS Code.
+- If `qgis` cannot be imported on Linux, install the QGIS Python bindings for
+  the selected `python3` version. Passing a different `QGIS_ROOT` does not
+  change which Python interpreter is used.
+- If `qgis` cannot be imported on Windows, rerun the setup script with the exact
+  QGIS installation directory and reload VS Code.
 - If QGIS was upgraded in place and imports fail, delete `.venv` and rerun the
   script.
 - If Ruff is missing, accept the workspace's recommended extensions.
