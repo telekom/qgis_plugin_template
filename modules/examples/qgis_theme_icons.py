@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
+""" Preview available QGIS theme icons and their loading code. """
 
 from math import ceil
 from typing import Any, List
@@ -13,12 +14,6 @@ from qgis.PyQt.QtWidgets import (QApplication, QLineEdit, QMainWindow, QPlainTex
 from qgis.core import QgsApplication
 
 from ...submodules.base.ui.base_class import UiModuleBase
-
-
-class Table(QTableWidget):
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
 
 
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
@@ -137,10 +132,15 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
         self.PlainEdit_Code.setPlainText(code)
 
     def set_slider_label_text(self):
+        """ Update the slider labels with their current and maximum values. """
         self.Label_Columns.setText(f"Columns ({self.slider_columns.value()} / {self.slider_columns.maximum()}):")
         self.Label_Size.setText(f"Icon Size ({self.slider_size.value()} / {self.slider_size.maximum()}):")
 
     def reset_table(self):
+        """ Rebuild the icon table for the current search and slider settings.
+
+            Leave the existing table unchanged while a slider is pressed or when no icons match.
+        """
         self.search.setStyleSheet("")
 
         if self.slider_size.isSliderDown() or self.slider_columns.isSliderDown():
@@ -174,6 +174,7 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
 
     @property
     def files(self) -> List[str]:
+        """ Return icon paths matching the case-insensitive search text. """
         search = self.search.text()
         if search:
             files = [f for f in self._files if search.lower() in f.lower()]
