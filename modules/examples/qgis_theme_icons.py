@@ -9,7 +9,7 @@ from typing import Any, List
 from qgis.PyQt.QtCore import QDir, QDirIterator, QSize, Qt
 from qgis.PyQt.QtGui import QCloseEvent, QIcon
 from qgis.PyQt.QtWidgets import (QApplication, QLineEdit, QMainWindow, QPlainTextEdit,
-                                 QProgressBar, QSlider, QStatusBar, QTableWidget,
+                                 QProgressBar, QSlider, QStatusBar,
                                  QToolButton)
 from qgis.core import QgsApplication
 
@@ -176,10 +176,7 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
     def files(self) -> List[str]:
         """ Return icon paths matching the case-insensitive search text. """
         search = self.search.text()
-        if search:
-            files = [f for f in self._files if search.lower() in f.lower()]
-        else:
-            files = self._files
+        files = [f for f in self._files if search.lower() in f.lower()] if search else self._files
 
         return files
 
