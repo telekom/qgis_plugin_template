@@ -19,6 +19,9 @@ from ..utilities import plugin_migration
 
 PLUGIN_CLASS = get_class()
 
+if PLUGIN_CLASS.__name__ != "PluginTemplate":
+    pytest.skip("Test only in PluginTemplate")
+
 
 def _get_template_version_loader() -> Callable[[object], None]:
     """Return the private template-version loader for the configured plugin class."""
