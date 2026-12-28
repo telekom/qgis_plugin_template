@@ -9,10 +9,23 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from ..plugin import TEMPLATE_VERSION, PluginTemplate
+from .. import get_class
+from ..plugin import TEMPLATE_VERSION
 from ..submodules.base.constants import VersionError, VersionInfo
 from ..submodules.base.version import Version
 from ..utilities import plugin_migration
+
+
+PLUGIN_CLASS = get_class()
+
+
+def _get_template_version_loader() -> Callable[[object], None]:
+    """Return the private template-version loader for the configured plugin class."""
+    for plugin_class in PLUGIN_CLASS.__mro__:
+        for name in plugin_class.__dict__:
+            if name.endswith("__load_plugin_template_version"):
+                return getattr(plugin_class, name)
+    raise AssertionError("Configured plugin class does not provide a template-version loader")
 
 
 def _fake_plugin(repo_xml_path: str, lookup: Callable[..., object]) -> SimpleNamespace:
@@ -30,7 +43,7 @@ def test_load_version_info_without_url() -> None:
     """ Keep the version '-1' (no plugin management) without repository url. """
     fake = _fake_plugin("", lambda *args, **kwargs: None)
 
-    PluginTemplate.load_version_info(fake)
+    PLUGIN_CLASS.load_version_info(fake)
 
     assert fake.repo_version == "-1"
     fake.get_repository_version_zipname.assert_not_called()
@@ -42,7 +55,7 @@ def test_load_version_info_success() -> None:
     info = VersionInfo(Version("1.0.0"), "1.0.0", "abc", None, None)
     fake = _fake_plugin("https://x", lambda *args, **kwargs: info)
 
-    PluginTemplate.load_version_info(fake)
+    PLUGIN_CLASS.load_version_info(fake)
 
     assert fake.repo_version == info.version
     assert fake.repo_commit == "abc"
@@ -53,7 +66,7 @@ def test_load_version_info_returned_error() -> None:
     """ Set the 'Updateserver nicht erreichbar' state for a returned VersionError (e.g. HTTP 401). """
     fake = _fake_plugin("https://x", lambda *args, **kwargs: VersionError("HTTP-Status: 401"))
 
-    PluginTemplate.load_version_info(fake)
+    PLUGIN_CLASS.load_version_info(fake)
 
     assert fake.repo_version is None
     assert fake.repo_version_error == "HTTP-Status: 401"
@@ -71,7 +84,7 @@ def test_load_version_info_raised_error() -> None:
 
     fake = _fake_plugin("https://x", lookup)
 
-    PluginTemplate.load_version_info(fake)
+    PLUGIN_CLASS.load_version_info(fake)
 
     assert fake.repo_version is None
     assert fake.repo_version_error == "unknown authcfg"
@@ -89,7 +102,7 @@ def test_load_template_version_migrates_without_valid_saved_version(monkeypatch:
     monkeypatch.setattr(plugin_migration, "migrate", migrate)
     fake = SimpleNamespace(get_option=Mock(return_value=saved_version), set_option=Mock())
 
-    PluginTemplate._PluginTemplate__load_plugin_template_version(fake)
+    _get_template_version_loader()(fake)
 
     migrate.assert_called_once_with(fake, Version(TEMPLATE_VERSION), None)
     fake.set_option.assert_called_once_with("PluginTemplateVersion", TEMPLATE_VERSION)
@@ -110,7 +123,7 @@ def test_load_template_version_compares_saved_version(monkeypatch: pytest.Monkey
     monkeypatch.setattr(plugin_migration, "migrate", migrate)
     fake = SimpleNamespace(get_option=Mock(return_value=saved_version), set_option=Mock())
 
-    PluginTemplate._PluginTemplate__load_plugin_template_version(fake)
+    _get_template_version_loader()(fake)
 
     if should_migrate:
         migrate.assert_called_once_with(fake, Version(TEMPLATE_VERSION), Version(saved_version))

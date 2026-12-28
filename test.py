@@ -257,11 +257,12 @@ class PytestUIPlugin:
 
 
 def run_pytest_from_console():
-    """ Run pytest outside the QGIS UI. """
+    """ Remove old test results and run pytest outside the QGIS UI. """
 
     import pytest
 
-    from submodules.base.functions import get_test_folders, get_additional_sys_path_folders
+    from submodules.base.functions import (get_additional_sys_path_folders, get_test_folders,
+                                           remove_test_results)
     from submodules.base.qgis.qgis_env import setup_qgis
     from utilities.exceptions import TestErrorException
 
@@ -286,15 +287,18 @@ def run_pytest_from_console():
     # set the path to the config file
     config = root_dir / "pytest.ini"
 
+    for path in remove_test_results(root_dir):
+        print(f"Could not remove test result: {path}", file=sys.stderr)
+
     code = pytest.main([f"--config-file={config.as_posix()}", *root_folders])
     if code != pytest.ExitCode.OK:
         raise TestErrorException(f"Exitcode from pytest is {code}, but {pytest.ExitCode.OK} is expected")
 
 
 def run_pytest_from_ui(plugin):
-    """ Invoke pytest.main from the current Python process. """
+    """ Remove old test results and invoke pytest.main from the current Python process. """
 
-    from .submodules.base.functions import get_test_folders
+    from .submodules.base.functions import get_test_folders, remove_test_results
 
     # ignore paths (absolute or re-pattern)
     ignore_paths = []
@@ -353,6 +357,15 @@ def run_pytest_from_ui(plugin):
                                 f"Die Umgebungsvariablen-Datei ist ungültig:\n{env_file}\n\n{error}")
             return
 
+    failed_paths = remove_test_results(plugin.plugin_dir)
+    root_folders = get_test_folders(Path(plugin.plugin_dir), ends_with=["tests"], ignore_paths=ignore_paths)
+    if not root_folders:
+        QMessageBox.warning(plugin.iface.mainWindow(),
+                            "pytest",
+                            "Keine 'tests'-Ordner gefunden."
+                            "Es können keine Tests ausgeführt werden")
+        return
+
     # open the log file and set the file object as std-target
     with python_log_file.open("w+") as file:
         dialog = PytestStatusDialog(plugin.iface.mainWindow())
@@ -406,6 +419,11 @@ def run_pytest_from_ui(plugin):
         QMessageBox.information(plugin.iface.mainWindow(),
                                 "pytest",
                                 "Tests wurden ausgeführt. QGIS-Neustart empfohlen!")
+
+    if failed_paths:
+        plugin.iface.messageBar().pushWarning(
+            "pytest",
+            "Testergebnisse konnten nicht gelöscht werden: " + ", ".join(map(str, failed_paths)))
 
     plugin.webbrowser_open(python_log_file)
 

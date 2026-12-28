@@ -126,6 +126,21 @@ After execution, the Python log file is opened through `plugin.webbrowser_open()
 A cancellation or failure should therefore be checked in both the status window
 and these log files.
 
+## Test result cleanup
+
+Before running tests, the UI and console runners remove all files and folders below
+the plugin directory, including submodules, whose names start with:
+
+- `.test-results`
+- `temp-plugin-test-`
+
+This removes results left over from earlier runs. Results produced by the current run
+are kept for inspection regardless of whether it succeeds, fails, or is cancelled.
+
+Hidden folders such as `.git` and `.venv` are not searched. Log files in
+`plugin.log_dir` are not removed. Paths that cannot be removed cause a warning, but do
+not change the test result.
+
 ## Implementation references
 
 - `run_pytest_from_ui(plugin)` in `test.py` owns the file selection, environment
@@ -133,6 +148,7 @@ and these log files.
 - `load_pytest_environment_variables()` validates and reads the INI file.
 - `apply_pytest_environment_variables()` applies the temporary values.
 - `restore_pytest_environment_variables()` restores the previous state.
+- `remove_test_results()` in `submodules/base/functions.py` removes the test results.
 - `PytestStatusDialog` renders collection and execution status.
 - `PytestUIPlugin` receives pytest collection and test reports.
 - `plugin.py` provides the menu action only in plugin developer mode.

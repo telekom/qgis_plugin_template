@@ -16,6 +16,7 @@ from ...submodules.base.ui.base_class import ModuleBase
 from ...submodules.base.ui.base_plugin import Plugin
 
 KEY = "TestDockWidget"
+_ICON_WINDOW_KEY = "QgisThemeIcons"
 
 
 def init(plugin: ModuleBase):
@@ -32,17 +33,30 @@ def init(plugin: ModuleBase):
     icon = plugin.getThemeIcon("mLayoutItemPicture.svg")
     plugin.add_action(f"QgsApplication.getThemePixmap",
                       icon,
-                      lambda x=None: show_icon(),
+                      lambda *_, p=plugin: show_icon(p),
                       toolbar_name=plugin.plugin_menu_name,
                       toolbar_displayname=plugin.plugin_menu_name)
 
 
-def show_icon():
-    from .qgis_theme_icons import QgisDefaultThemeTable
-    from qgis.utils import iface
+def show_icon(plugin: ModuleBase):
+    """ Replace the QGIS theme icon preview, logging reentrant requests during creation.
 
-    w = QgisDefaultThemeTable(iface.mainWindow() if iface else None)
-    w.show()
+        :param plugin: plugin responsible for the preview lifecycle
+    """
+    from .qgis_theme_icons import QgisDefaultThemeTable
+
+    if getattr(plugin, "_qgis_theme_icons_opening", False):
+        plugin.log("The QGIS theme icon preview is already opening.", level=plugin.WARNING)
+        return
+
+    plugin._qgis_theme_icons_opening = True
+    try:
+        if _ICON_WINDOW_KEY in plugin:
+            plugin[_ICON_WINDOW_KEY].unload(self_unload=True)
+        window = plugin.add_module(_ICON_WINDOW_KEY, QgisDefaultThemeTable, parent=plugin.mainWindow())
+        window.show()
+    finally:
+        del plugin._qgis_theme_icons_opening
 
 
 def show(plugin: ModuleBase):
