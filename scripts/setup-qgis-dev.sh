@@ -90,6 +90,7 @@ else
         exit 1
     fi
 
+    qgis_command="$(readlink -f "$qgis_command")"
     qgis_prefix="$(cd "$(dirname "$qgis_command")/.." && pwd)"
     if [[ -d "$qgis_prefix/share/qgis" ]]; then
         qgis_root="$qgis_prefix/share/qgis"
