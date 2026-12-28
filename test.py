@@ -358,6 +358,13 @@ def run_pytest_from_ui(plugin):
             return
 
     failed_paths = remove_test_results(plugin.plugin_dir)
+    root_folders = get_test_folders(Path(plugin.plugin_dir), ends_with=["tests"], ignore_paths=ignore_paths)
+    if not root_folders:
+        QMessageBox.warning(plugin.iface.mainWindow(),
+                            "pytest",
+                            "Keine 'tests'-Ordner gefunden."
+                            "Es können keine Tests ausgeführt werden")
+        return
 
     # open the log file and set the file object as std-target
     with python_log_file.open("w+") as file:
