@@ -18,6 +18,7 @@ __pycache__/
 
 # Tests
 *_generated_ui.py
+.pytest_cache/
 temp-plugin-test-*
 symbology-style.db
 
