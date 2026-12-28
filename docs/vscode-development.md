@@ -114,6 +114,9 @@ The generated `.env` records the selected QGIS installation and environment
 name and disables user-site packages so undeclared personal installations cannot
 hide missing dependencies. It does not set `PYTHONHOME`; the setup script also
 removes an inherited `PYTHONHOME` before invoking Python.
+The Windows user-site ordering test is skipped when user-site packages are
+disabled; when enabled, it checks their precedence over base Python packages,
+not over the virtual environment's packages.
 
 ## Troubleshooting
 
