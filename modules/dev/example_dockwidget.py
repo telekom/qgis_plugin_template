@@ -7,8 +7,8 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QMainWindow, QPushButton
 
-from .show_modules import TestShowModules
-from .dynamic_module_list import TestModuleDynamicModules
+from .example_show_modules import TestShowModules
+from .example_dynamic_module_list import TestModuleDynamicModules
 
 from ...submodules.base.ui.base_dockwidget import DockWidgetModuleBase
 from ...submodules.base.ui.base_tab_widget import TabModuleBase
@@ -43,7 +43,7 @@ def show_icon(plugin: ModuleBase):
 
         :param plugin: plugin responsible for the preview lifecycle
     """
-    from .qgis_theme_icons import QgisDefaultThemeTable
+    from .example_qgis_theme_icons import QgisDefaultThemeTable
 
     if getattr(plugin, "_qgis_theme_icons_opening", False):
         plugin.log("The QGIS theme icon preview is already opening.", level=plugin.WARNING)
@@ -126,7 +126,7 @@ class TestDockWidget(DockWidgetModuleBase):
         self.widget().layout().addWidget(self.btn1)
 
         # Test Barrierefreiheit
-        from .test_focus import TestFocus
+        from .example_test_focus import TestFocus
         index_3, frame_3 = module.insert_module_tab(3, "Barrierefreiheit", "tab_object_3")
         self.add_ui_module('TestFocus', frame_3, TestFocus)
 

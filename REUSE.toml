@@ -12,9 +12,9 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "GPL-3.0-only"
 
-# All ui files from the modules/examples:
+# All ui files from the modules/dev directory:
 [[annotations]]
-path = ["modules/examples/*.ui", "modules/dev/*.ui"]
+path = ["modules/dev/*.ui"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>"
 SPDX-License-Identifier = "GPL-3.0-only"

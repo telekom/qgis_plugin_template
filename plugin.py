@@ -359,8 +359,8 @@ class PluginTemplate(Plugin):
                                      "Alle pytest-Plugins sind deaktiviert.")
 
             # TestDockWidget, you can comment this out, when you don't need to test these classes
-            from .modules.examples import dockwidget
-            dockwidget.init(self)
+            from .modules.dev import example_dockwidget
+            example_dockwidget.init(self)
 
             self.load_frame_picker()
 

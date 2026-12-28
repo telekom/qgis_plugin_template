@@ -22,8 +22,8 @@ from qgis.PyQt.QtCore import QCoreApplication, QDir, QDirIterator, QEvent, QFile
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QMainWindow
 
-from ..modules.examples import dockwidget
-from ..modules.examples.qgis_theme_icons import QgisDefaultThemeTable
+from ..modules.dev import example_dockwidget as dockwidget
+from ..modules.dev.example_qgis_theme_icons import QgisDefaultThemeTable
 from ..submodules.base.ui.base_plugin import Plugin
 
 
