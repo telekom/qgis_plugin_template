@@ -20,6 +20,7 @@ EXCLUDED_FILES = {
     "submodules/base/tests/test_plot/script_test_export_existing_layout.py",
     "submodules/base/tests/test_plot/script_test_wms_legend_filter_map_enabled.py",
 }
+EXCLUDE_PATHS = set()
 
 
 def get_module_files() -> tuple[Path, ...]:
@@ -34,7 +35,9 @@ def get_module_files() -> tuple[Path, ...]:
             if not filename.endswith(".py"):
                 continue
             path = Path(directory) / filename
-            if path.relative_to(PLUGIN_ROOT).as_posix() not in EXCLUDED_FILES:
+            relative_dir = Path(directory).relative_to(PLUGIN_ROOT).as_posix()
+            if (path.relative_to(PLUGIN_ROOT).as_posix() not in EXCLUDED_FILES
+                    and not any(map(relative_dir.startswith, EXCLUDE_PATHS))):
                 module_files.append(path)
     return tuple(sorted(module_files))
 

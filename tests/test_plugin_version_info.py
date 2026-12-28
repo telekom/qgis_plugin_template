@@ -12,6 +12,7 @@ from unittest.mock import Mock
 from .. import get_class
 from ..plugin import TEMPLATE_VERSION
 from ..submodules.base.constants import VersionError, VersionInfo
+from ..submodules.base.tests.fixtures import plugin_qgis_new_project
 from ..submodules.base.version import Version
 from ..utilities import plugin_migration
 
@@ -112,7 +113,7 @@ def test_load_template_version_migrates_without_valid_saved_version(monkeypatch:
     ("1", True), ("1.1", True), ("1.2", False), ("v1.2.0", False), ("1.3", False),
 ])
 def test_load_template_version_compares_saved_version(monkeypatch: pytest.MonkeyPatch, saved_version: str,
-                                                      should_migrate: bool) -> None:
+                                                      should_migrate: bool, plugin_qgis_new_project) -> None:
     """ Migrate only when the saved template version is older.
 
         :param monkeypatch: pytest monkeypatch fixture
