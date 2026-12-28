@@ -139,6 +139,7 @@ else
         printf '%s\n' 'Could not find python3 on PATH.' >&2
         exit 1
     fi
+    python_executable="$(env -u PYTHONHOME PYTHONNOUSERSITE=1 "$python_executable" -c 'import sys; print(sys._base_executable)')"
     if ! env -u PYTHONHOME PYTHONNOUSERSITE=1 "$python_executable" -c 'from qgis.core import Qgis' >/dev/null 2>&1; then
         printf 'The selected Python interpreter cannot import QGIS: %s\n' "$python_executable" >&2
         printf '%s\n' 'Install QGIS Python bindings for this Python version or select a matching interpreter.' >&2
