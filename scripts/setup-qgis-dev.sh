@@ -193,7 +193,7 @@ if [[ "$platform" == "windows" ]]; then
     printf '%s\n' "$qgis_python_env" > "$site_packages/qgis-dev.pth"
 else
     site_packages="$(env -u PYTHONHOME PYTHONNOUSERSITE=1 "$venv_python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
-    printf '%s\n' "$qgis_python_dir" > "$site_packages/qgis-dev.pth"
+    printf '%s\n' "$qgis_python_dir" "$qgis_python_dir/plugins" > "$site_packages/qgis-dev.pth"
 fi
 printf '%s\n' "$qgis_root_env" > "$marker_file"
 
