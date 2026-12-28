@@ -20,7 +20,7 @@ from ..utilities import plugin_migration
 PLUGIN_CLASS = get_class()
 
 if PLUGIN_CLASS.__name__ != "PluginTemplate":
-    pytest.skip("Test only in PluginTemplate")
+    pytest.skip("Test only in PluginTemplate", allow_module_level=True)
 
 
 def _get_template_version_loader() -> Callable[[object], None]:
