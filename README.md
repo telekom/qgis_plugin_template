@@ -15,9 +15,11 @@ This repository is a template structure for QGIS plugins.
 
 ## Pre-commit hook
 
-After setting up the QGIS development environment described in
-[docs/vscode-development.md](docs/vscode-development.md), run this from Git
-Bash in the repository root to enable the formatting-only pre-commit hook:
+The QGIS development setup described in
+[docs/vscode-development.md](docs/vscode-development.md) installs the
+formatting-only pre-commit hook in a Git checkout, and installs configured
+hooks in initialized submodules. To install the root hook manually from Git
+Bash in the repository root:
 
 ```bash
 ./.venv/Scripts/pre-commit.exe install

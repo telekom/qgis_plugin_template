@@ -52,15 +52,26 @@ so VS Code can discover the platform-specific interpreter. If VS Code has
 cached a previously selected interpreter, run **Python: Select Interpreter**
 once and choose the interpreter in `.venv`.
 
-The setup script also initializes the repository's Git submodules. Empty
-submodule directories contain no Python source, so neither Python nor an IDE can
-resolve imports from them.
+The setup script also initializes the repository's Git submodules and creates
+a separate QGIS-derived `.venv` in each initialized submodule, including nested
+submodules. Empty submodule directories contain no Python source, so neither
+Python nor an IDE can resolve imports from them.
 
 It installs the pinned development packages from `requirements-dev.txt` into
 the local environment. This guarantees that pytest, QGIS stubs, and PyQt5 stubs
 are available even when the QGIS installation does not include them. The stub
 packages provide completion, type information, and navigation for the native
 QGIS and Qt APIs.
+
+For a Git checkout, the setup script installs the root repository's pre-commit
+hook. It also installs each submodule's development requirements and, when a
+pre-commit configuration exists, its hook. Missing submodule requirements or
+hook configurations are reported and skipped. The root hook is skipped when the
+plugin is not a Git checkout.
+
+Existing submodule environments are reused only when they were created for the
+same QGIS installation by this setup. Otherwise setup stops without changing
+them; back up or remove an incompatible environment before rerunning setup.
 
 The script may be rerun after a QGIS upgrade. Its generated files (`.venv` and
 `.env`) are machine-local and ignored. The VS Code settings and setup script are
@@ -94,9 +105,9 @@ QGIS exactly. The setup script avoids that mismatch.
 ## Linting and formatting
 
 - The pre-commit hook runs only Ruff's formatter on staged Python files; it
-  does not run lint checks or report lint warnings and errors. Install it once
-  from the repository root with `pre-commit install`; run it against all files
-  with `pre-commit run --all-files`.
+  does not run lint checks or report lint warnings and errors. The setup script
+  installs it for Git checkouts; run it against all files with
+  `pre-commit run --all-files`.
 - Pylance uses the QGIS-derived `.venv` for imports and type analysis.
 - Pylance is selected explicitly because the optional ty extension otherwise
   changes VS Code's default Python language server to `None`.
