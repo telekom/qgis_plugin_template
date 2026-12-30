@@ -75,7 +75,7 @@ same QGIS installation by this setup. Otherwise setup stops without changing
 them; back up or remove an incompatible environment before rerunning setup.
 
 The script may be rerun after a QGIS upgrade. Its generated files (`.venv` and
-`.env`) are machine-local and ignored. The VS Code settings and setup script are
+`.venv.env`) are machine-local and ignored. The VS Code settings and setup script are
 shared by the repository.
 
 ## Why the batch file is not selected as the interpreter
@@ -127,7 +127,7 @@ QGIS exactly. The setup script avoids that mismatch.
 VS Code discovers pytest tests from the parent QGIS plugins directory so the
 plugin keeps its package context and relative imports work.
 
-The generated `.env` records the selected QGIS installation and environment
+The generated `.venv.env` records the selected QGIS installation and environment
 name and disables user-site packages so undeclared personal installations cannot
 hide missing dependencies. It does not set `PYTHONHOME`; the setup script also
 removes an inherited `PYTHONHOME` before invoking Python.

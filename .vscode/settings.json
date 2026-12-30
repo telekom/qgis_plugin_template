@@ -1,7 +1,7 @@
 {
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
     "python.languageServer": "Pylance",
-    "python.envFile": "${workspaceFolder}/.env",
+    "python.envFile": "${workspaceFolder}/.venv.env",
     "python.terminal.activateEnvironment": true,
     "python.terminal.useEnvFile": true,
     "python.analysis.typeCheckingMode": "off",
