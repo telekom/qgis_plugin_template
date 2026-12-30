@@ -13,6 +13,46 @@ SPDX-License-Identifier: CC0-1.0
 ## Description
 This repository is a template structure for QGIS plugins.
 
+## Pre-commit hook
+
+After setting up the QGIS development environment described in
+[docs/vscode-development.md](docs/vscode-development.md), run this from Git
+Bash in the repository root to enable the formatting-only pre-commit hook:
+
+```bash
+./.venv/Scripts/pre-commit.exe install
+```
+
+To run the formatter manually on staged files, use:
+
+```bash
+./.venv/Scripts/pre-commit.exe run
+```
+
+Add `--all-files` to run it on all tracked files:
+
+```bash
+./.venv/Scripts/pre-commit.exe run --all-files
+```
+
+The Git hook runs only Ruff formatting. It does not run lint checks or report
+lint warnings and errors.
+
+## Format the base submodule manually
+
+From the repository root in Git Bash, format Python files in the base submodule
+with:
+
+```bash
+./.venv/Scripts/ruff.exe format submodules/base
+```
+
+To check or preview formatting changes without modifying files:
+
+```bash
+./.venv/Scripts/ruff.exe format --check --diff submodules/base
+```
+
 ## Configuration files
 
 Some folders requires extra config files.

@@ -7,41 +7,44 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QMainWindow, QPushButton
 
-from .example_show_modules import TestShowModules
-from .example_dynamic_module_list import TestModuleDynamicModules
-
-from ...submodules.base.ui.base_dockwidget import DockWidgetModuleBase
-from ...submodules.base.ui.base_tab_widget import TabModuleBase
 from ...submodules.base.ui.base_class import ModuleBase
+from ...submodules.base.ui.base_dockwidget import DockWidgetModuleBase
 from ...submodules.base.ui.base_plugin import Plugin
+from ...submodules.base.ui.base_tab_widget import TabModuleBase
+from .example_dynamic_module_list import TestModuleDynamicModules
+from .example_show_modules import TestShowModules
 
 KEY = "TestDockWidget"
 _ICON_WINDOW_KEY = "QgisThemeIcons"
 
 
 def init(plugin: ModuleBase):
-    """ creates test icon for dock widget """
+    """Creates test icon for dock widget"""
 
     plugin: Plugin = plugin.get_plugin()
     icon = QIcon(plugin.get_icon_path("icon.svg"))
-    plugin.add_action(f"{KEY} öffnen",
-                      icon,
-                      lambda x=None, p=plugin: show(p),
-                      toolbar_name=plugin.plugin_menu_name,
-                      toolbar_displayname=plugin.plugin_menu_name)
+    plugin.add_action(
+        f"{KEY} öffnen",
+        icon,
+        lambda x=None, p=plugin: show(p),
+        toolbar_name=plugin.plugin_menu_name,
+        toolbar_displayname=plugin.plugin_menu_name,
+    )
 
     icon = plugin.getThemeIcon("mLayoutItemPicture.svg")
-    plugin.add_action(f"QgsApplication.getThemePixmap",
-                      icon,
-                      lambda *_, p=plugin: show_icon(p),
-                      toolbar_name=plugin.plugin_menu_name,
-                      toolbar_displayname=plugin.plugin_menu_name)
+    plugin.add_action(
+        f"QgsApplication.getThemePixmap",
+        icon,
+        lambda *_, p=plugin: show_icon(p),
+        toolbar_name=plugin.plugin_menu_name,
+        toolbar_displayname=plugin.plugin_menu_name,
+    )
 
 
 def show_icon(plugin: ModuleBase):
-    """ Replace the QGIS theme icon preview, logging reentrant requests during creation.
+    """Replace the QGIS theme icon preview, logging reentrant requests during creation.
 
-        :param plugin: plugin responsible for the preview lifecycle
+    :param plugin: plugin responsible for the preview lifecycle
     """
     from .example_qgis_theme_icons import QgisDefaultThemeTable
 
@@ -60,7 +63,7 @@ def show_icon(plugin: ModuleBase):
 
 
 def show(plugin: ModuleBase):
-    """ opens dock widget """
+    """Opens dock widget"""
 
     if KEY in plugin:
         plugin[KEY].show()
@@ -99,21 +102,19 @@ def activity_condition_stop(plugin, key, module_to_compare) -> bool:
 
 
 class TestDockWidget(DockWidgetModuleBase):
-
     def __init__(self, *args, **kwargs):
         DockWidgetModuleBase.__init__(self, *args, **kwargs)
 
         self.setWindowTitle("Hamster Laufrad")
 
-        self.frame = self.load_empty_frame('frame')
-        module: TabModuleBase = self.add_ui_module("Tab", self.frame,
-                                                   TabModuleBase, use_directly=True)
+        self.frame = self.load_empty_frame("frame")
+        module: TabModuleBase = self.add_ui_module("Tab", self.frame, TabModuleBase, use_directly=True)
 
         module.insert_module_tab(0, "Test 0", "tab_object_0")
         index_1, frame_1 = module.insert_module_tab(1, "Test 1", "tab_object_1")
         index_2, frame_2 = module.insert_module_tab(2, "TestModuleDynamicModules", "tab_TestModuleDynamicModules")
-        self.add_ui_module('TestShowModules', frame_1, TestShowModules)
-        self.add_ui_module('TestModuleDynamicModules', frame_2, TestModuleDynamicModules)
+        self.add_ui_module("TestShowModules", frame_1, TestShowModules)
+        self.add_ui_module("TestModuleDynamicModules", frame_2, TestModuleDynamicModules)
 
         self.btn0 = QPushButton()
         self.connect(self.btn0.clicked, self.unload_test_tab_module)
@@ -127,8 +128,9 @@ class TestDockWidget(DockWidgetModuleBase):
 
         # Test Barrierefreiheit
         from .example_test_focus import TestFocus
+
         index_3, frame_3 = module.insert_module_tab(3, "Barrierefreiheit", "tab_object_3")
-        self.add_ui_module('TestFocus', frame_3, TestFocus)
+        self.add_ui_module("TestFocus", frame_3, TestFocus)
 
         # some default post checks
         self.post_checks()

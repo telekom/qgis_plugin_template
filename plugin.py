@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-""" Main plugin class of the plugin template. """
+"""Main plugin class of the plugin template."""
 
 import configparser
 import contextlib
@@ -9,9 +9,9 @@ import os
 import os.path
 import shutil
 import time
-
 from datetime import datetime
 from pathlib import Path
+
 from qgis.core import QgsApplication
 from qgis.gui import QgisInterface
 from qgis.PyQt.QtCore import pyqtSignal
@@ -26,26 +26,25 @@ from .submodules.base.ui.confirmation_dialog import ConfirmationDialog
 from .submodules.base.version import Version
 from .test import run_pytest_from_ui
 
-
 TEMPLATE_VERSION = "1.2"
 
 LOG_LIFETIME = 7.0  # older log_files will be removed (in Days)
 
 
 class PluginTemplate(Plugin):
-    """ Main class for this plugin.
+    """Main class for this plugin.
 
-        Attachments when contacting support are stored in:
-        * Path to qgis profile/_temp_files/plugin name.
-        * This folder will be cleared on startup and end.
+    Attachments when contacting support are stored in:
+    * Path to qgis profile/_temp_files/plugin name.
+    * This folder will be cleared on startup and end.
 
-        . Qt Signals:
+    . Qt Signals:
 
-            * pluginReloaded: add your callables to trigger, when user triggered manual reloading
+        * pluginReloaded: add your callables to trigger, when user triggered manual reloading
 
-        :param iface: qgis interface (QMainWindow, layer handling, etc.)
-        :param kwargs: dictionary with keyword arguments, if empty -> then QGIS handle this plugin, else an other
-                       ModuleBase loads this
+    :param iface: qgis interface (QMainWindow, layer handling, etc.)
+    :param kwargs: dictionary with keyword arguments, if empty -> then QGIS handle this plugin, else an other
+                   ModuleBase loads this
     """
 
     pluginUnloaded = pyqtSignal(name="pluginUnloaded")
@@ -54,11 +53,11 @@ class PluginTemplate(Plugin):
     feedbackClicked = pyqtSignal(ModuleBase, name="feedbackClicked")
 
     def __init__(self, iface: QgisInterface, *args, **kwargs: dict):
-        """ Read the plugin metadata, initialize the plugin and load the version info.
+        """Read the plugin metadata, initialize the plugin and load the version info.
 
-            :param iface: QGIS interface
-            :param args: positional arguments for Plugin
-            :param kwargs: keyword arguments for Plugin
+        :param iface: QGIS interface
+        :param args: positional arguments for Plugin
+        :param kwargs: keyword arguments for Plugin
         """
 
         self._iface: QgisInterface = iface
@@ -66,26 +65,24 @@ class PluginTemplate(Plugin):
         # Plugin files/folders variables
         self.plugin_dir = os.path.normpath(os.path.normcase(os.path.dirname(__file__)))
         self.plugin_import_name = os.path.basename(self.plugin_dir)
-        self.meta_file = os.path.join(self.plugin_dir, 'metadata.txt')
-        self.icons_dir = os.path.join(self.plugin_dir, 'templates', 'icons')
+        self.meta_file = os.path.join(self.plugin_dir, "metadata.txt")
+        self.icons_dir = os.path.join(self.plugin_dir, "templates", "icons")
         self.plugin_version = self.get_local_version(self.meta_file)
         self.plugin_name = self.get_meta_value(self.meta_file, "name")
         self.plugin_menu_name = self.get_meta_value(self.meta_file, "name_menu_bar")
         self.homepage_url = self.get_meta_value(self.meta_file, "homepage")
         # similar to `Qgis.versionInt()`
-        self.minimum_qgis_version = Version(
-            self.get_meta_value(self.meta_file, "qgisMinimumVersion"))
-        self.maximum_qgis_version = Version(
-            self.get_meta_value(self.meta_file, "qgisMaximumVersion"))
+        self.minimum_qgis_version = Version(self.get_meta_value(self.meta_file, "qgisMinimumVersion"))
+        self.maximum_qgis_version = Version(self.get_meta_value(self.meta_file, "qgisMaximumVersion"))
 
         # logging settings
         log_day = time.strftime("%Y_%m_%d", time.localtime())
-        friendly_version = str(self.plugin_version).replace('.', '_')
+        friendly_version = str(self.plugin_version).replace(".", "_")
         plugin_folder_version = f"{self.plugin_name}_{friendly_version}"
         self.log_filename = f"{log_day}-{plugin_folder_version}.jsonl"
-        self.log_dir = os.path.join(QgsApplication.qgisSettingsDirPath(), '_logs')
+        self.log_dir = os.path.join(QgsApplication.qgisSettingsDirPath(), "_logs")
         self.log_file_path = os.path.join(self.log_dir, plugin_folder_version, self.log_filename)
-        self.temp_files = os.path.join(QgsApplication.qgisSettingsDirPath(), '_temp_files', self.log_filename)
+        self.temp_files = os.path.join(QgsApplication.qgisSettingsDirPath(), "_temp_files", self.log_filename)
         self.logging_level_debug = self.is_logging_debug_active()
         # developer settings
         self.force_dev_mode = self.get_meta_value(self.meta_file, "force_dev_mode").lower() == "true"
@@ -110,11 +107,13 @@ class PluginTemplate(Plugin):
         except KeyError:
             self.commit = None
 
-        super().__init__(*args,
-                         name=self.plugin_name,
-                         logging_file_path=self.log_file_path,
-                         logging_level_debug=self.logging_level_debug,
-                         **kwargs)
+        super().__init__(
+            *args,
+            name=self.plugin_name,
+            logging_file_path=self.log_file_path,
+            logging_level_debug=self.logging_level_debug,
+            **kwargs,
+        )
 
         self.connect(self.pluginUnloaded, self.reloaded)
 
@@ -129,26 +128,29 @@ class PluginTemplate(Plugin):
 
         # call init function for seperate init routines
         from .utilities import ui_control
+
         ui_control.init_plugin(self)
 
         # finish loading with a log message
-        self.log(f"{self.plugin_name} version {self.plugin_version} loaded.",
-                 level=self.INFO,
-                 extra={'is_dev_mode': self.is_dev_mode()})
+        self.log(
+            f"{self.plugin_name} version {self.plugin_version} loaded.",
+            level=self.INFO,
+            extra={"is_dev_mode": self.is_dev_mode()},
+        )
 
     def is_logging_debug_active(self) -> bool:
-        """ Return True, if the DEBUG logging marker file exists in the plugin folder. """
+        """Return True, if the DEBUG logging marker file exists in the plugin folder."""
         return (Path(self.plugin_dir) / "logging_level_debug.debug").is_file()
 
     def is_accessibility_mode_active(self) -> bool:
-        """ Checks if accessibility mode is active by reading the config file """
+        """Checks if accessibility mode is active by reading the config file"""
         self._accessibility_config.read(self.accessibility_config_path)
-        return self._accessibility_config.getboolean('accessibility', 'enable', fallback=False)
+        return self._accessibility_config.getboolean("accessibility", "enable", fallback=False)
 
     def __load_plugin_template_version(self):
-        """ Loads plugin template version to the user's profile.
-            Calls possible migration method for further migrations due to template changes.
-            E.g. changes in the user profile settings.
+        """Loads plugin template version to the user's profile.
+        Calls possible migration method for further migrations due to template changes.
+        E.g. changes in the user profile settings.
         """
         current_version = Version(TEMPLATE_VERSION)
 
@@ -163,15 +165,16 @@ class PluginTemplate(Plugin):
         if saved_template_version is None or current_version > saved_template_version:
             # nothing saved yet or new version to set
             from .utilities.plugin_migration import migrate
+
             migrate(self, current_version, saved_template_version)
 
         # update it
         self.set_option("PluginTemplateVersion", TEMPLATE_VERSION)
 
     def load_version_info(self) -> None:
-        """ Load the repository version info and emit `versionRead`.
+        """Load the repository version info and emit `versionRead`.
 
-            `repo_version` is "-1" without repository url and None on lookup errors.
+        `repo_version` is "-1" without repository url and None on lookup errors.
         """
 
         # set default values
@@ -184,7 +187,8 @@ class PluginTemplate(Plugin):
             self.repo_version_error = None
             try:
                 self.repo_version_data = self.get_repository_version_zipname(
-                    self.repo_xml_path, self.zip_file_name, auth_cfg=self.repo_auth_cfg)
+                    self.repo_xml_path, self.zip_file_name, auth_cfg=self.repo_auth_cfg
+                )
             except constants.VersionError as error:
                 self.repo_version_data = error
 
@@ -199,7 +203,7 @@ class PluginTemplate(Plugin):
         self.versionRead.emit(self)
 
     def load_frame_picker(self):
-        """ Load the developer frame picker into the existing plugin UI. """
+        """Load the developer frame picker into the existing plugin UI."""
         from .modules.dev.frame_quick_reload import FramePicker
 
         # explicit branches, because adding the module is a side effect
@@ -213,22 +217,23 @@ class PluginTemplate(Plugin):
             self.getThemeIcon("cursors/mSelect.svg"),
             None,  # connected manually below to receive the checked state
             toolbar_name=self.plugin_menu_name,
-            toolbar_displayname=self.plugin_menu_name)
+            toolbar_displayname=self.plugin_menu_name,
+        )
         action.setCheckable(True)
-        action.setStatusTip("Einen Frame anklicken, um dessen Modul "
-                            "neu zu laden (ohne Plugin-Neustart).\n"
-                            "Mausrad: Eltern-Frame · Esc/Rechtsklick: Abbrechen.")
+        action.setStatusTip(
+            "Einen Frame anklicken, um dessen Modul "
+            "neu zu laden (ohne Plugin-Neustart).\n"
+            "Mausrad: Eltern-Frame · Esc/Rechtsklick: Abbrechen."
+        )
         action.setToolTip(action.statusTip())
         picker.set_action(action)
-        self.connect(
-            action.triggered,
-            lambda checked: picker.start() if checked else picker.cancel())
+        self.connect(action.triggered, lambda checked: picker.start() if checked else picker.cancel())
 
     def check_map_tool_changed(self, new_tool, old_tool):
-        """ Remove all temporary drawings from the map canvas, when the map tool changed.
+        """Remove all temporary drawings from the map canvas, when the map tool changed.
 
-            :param new_tool: activated map tool
-            :param old_tool: previous map tool
+        :param new_tool: activated map tool
+        :param old_tool: previous map tool
         """
         for drawing in self.drawings:
             if drawing:
@@ -237,21 +242,20 @@ class PluginTemplate(Plugin):
         self.drawings.clear()
 
     def get_temp_folder(self):
-        """ Create and return a new timestamped temporary folder of the plugin. """
-        path = os.path.join(self.temp_files,
-                            datetime.now().strftime("_%Y-%m-%d_%H-%M-%S_%f"))
+        """Create and return a new timestamped temporary folder of the plugin."""
+        path = os.path.join(self.temp_files, datetime.now().strftime("_%Y-%m-%d_%H-%M-%S_%f"))
         if not os.path.exists(path):
             os.makedirs(path)
 
         return path
 
     def clear_temp_files(self):
-        """ Cleanup all temp files. Nothing happens on blocking process """
+        """Cleanup all temp files. Nothing happens on blocking process"""
         with contextlib.suppress(OSError):
             shutil.rmtree(self.temp_files)
 
     def clear_log_files(self):
-        """ Remove all log file older than X days """
+        """Remove all log file older than X days"""
         files = get_files(self.log_dir)
         for file in files:
             time_file = os.path.getmtime(file)
@@ -279,17 +283,17 @@ class PluginTemplate(Plugin):
                 path.rmdir()
 
     def is_module(self) -> bool:
-        """ Is this a module loaded by another module? """
-        path = Path(QgsApplication.qgisSettingsDirPath()) / 'python' / 'plugins'
+        """Is this a module loaded by another module?"""
+        path = Path(QgsApplication.qgisSettingsDirPath()) / "python" / "plugins"
         path = path / Path(self.plugin_dir).name / Path(__file__).name
 
         return path != Path(__file__)
 
     # noinspection PyPep8Naming
     def initGui(self):
-        """ Called by QGIS on programm start or loading this plugin.
-            At this point you can interacting with QGIS gui, e.g. `self.iface.mainWindow()`.
-            Add your own QActions/QToolBars in `utilities.ui_control.load_tool_bar`
+        """Called by QGIS on programm start or loading this plugin.
+        At this point you can interacting with QGIS gui, e.g. `self.iface.mainWindow()`.
+        Add your own QActions/QToolBars in `utilities.ui_control.load_tool_bar`
         """
         super().initGui()
 
@@ -315,28 +319,29 @@ class PluginTemplate(Plugin):
         # add log action to menu bar, only if this the plugin object and not a boring module
         if self.is_qgis_plugin():
             icon = self.getThemeIcon("mIconFieldTime.svg")
-            self.add_action("Protokoll-Ordner öffnen",
-                            icon,
-                            lambda: self.webbrowser_open(Path(self.log_file_path).parent))
+            self.add_action(
+                "Protokoll-Ordner öffnen", icon, lambda: self.webbrowser_open(Path(self.log_file_path).parent)
+            )
 
             # add the logging & accesibility action to the toolbar
             self.iface.addPluginToMenu(self.plugin_menu_name, self.logging_action)
             self.iface.addPluginToMenu(self.plugin_menu_name, self.accessibility_action)
 
-            tool_tip = ("Das Plugin sowie enthaltene Untermodule werden neugestartet.\n"
-                        "Stelle sicher, dass du alle notwendigen Änderungen gespeichert hast.\n\n"
-                        "Es können nicht gespeicherte Änderungen verloren gehen!\n\n"
-                        "Diese Funktion sollte zur Fehlerbehebung verwendet werden, "
-                        "wenn beispielsweise das Plugin komplett abstürzt und nicht mehr reagiert.")
+            tool_tip = (
+                "Das Plugin sowie enthaltene Untermodule werden neugestartet.\n"
+                "Stelle sicher, dass du alle notwendigen Änderungen gespeichert hast.\n\n"
+                "Es können nicht gespeicherte Änderungen verloren gehen!\n\n"
+                "Diese Funktion sollte zur Fehlerbehebung verwendet werden, "
+                "wenn beispielsweise das Plugin komplett abstürzt und nicht mehr reagiert."
+            )
             icon = QIcon(self.getThemeIcon("mActionTiltDown.svg"))
-            self.add_action("Plugin (+ Module) neuladen",
-                            icon,
-                            lambda: self.reload(),
-                            tool_tip=tool_tip)
-            self.add_action("Plugineinstellungen zurücksetzen",
-                            QIcon(),
-                            lambda: self.clear_options(),
-                            tool_tip="Im Plugin zwischengespeicherte Optionen/Einstellungen auf Standard setzen.")
+            self.add_action("Plugin (+ Module) neuladen", icon, lambda: self.reload(), tool_tip=tool_tip)
+            self.add_action(
+                "Plugineinstellungen zurücksetzen",
+                QIcon(),
+                lambda: self.clear_options(),
+                tool_tip="Im Plugin zwischengespeicherte Optionen/Einstellungen auf Standard setzen.",
+            )
 
         # load actions to run tests and other functionalities
         # add actions only in the dev-mode
@@ -349,27 +354,32 @@ class PluginTemplate(Plugin):
                 tool_tip="Löst absichtlich einen Python-Fehler zum Testen der Fehlererkennung aus.",
             )
 
-            self.add_action("pytest ausführen (ohne pytest-Plugins)",
-                            QIcon(),
-                            lambda: run_pytest_from_ui(self),
-                            tool_tip="Führt pytest für das aktuelle Plugin über die Benutzeroberfläche aus.\n"
-                                     "tests.py: run_pytest_from_ui-Funktion wird aufgerufen.\n\n"
-                                     "Kann möglicherweise nur einmalig ausgeführt werden "
-                                     "(QGIS CRASH DANACH MÖGLICH).\n\n"
-                                     "Alle pytest-Plugins sind deaktiviert.")
+            self.add_action(
+                "pytest ausführen (ohne pytest-Plugins)",
+                QIcon(),
+                lambda: run_pytest_from_ui(self),
+                tool_tip="Führt pytest für das aktuelle Plugin über die Benutzeroberfläche aus.\n"
+                "tests.py: run_pytest_from_ui-Funktion wird aufgerufen.\n\n"
+                "Kann möglicherweise nur einmalig ausgeführt werden "
+                "(QGIS CRASH DANACH MÖGLICH).\n\n"
+                "Alle pytest-Plugins sind deaktiviert.",
+            )
 
             # TestDockWidget, you can comment this out, when you don't need to test these classes
             from .modules.dev import example_dockwidget
+
             example_dockwidget.init(self)
 
             self.load_frame_picker()
 
         # init gui from ui control
         from .utilities.ui_control import init_plugin_gui
+
         init_plugin_gui(self)
 
         # Do not add you actions in initGui, keep it clean and use load_tool_bar instead
         from .utilities.ui_control import load_tool_bar
+
         load_tool_bar(self)
 
     def __trigger_python_error_test(self) -> None:
@@ -377,7 +387,7 @@ class PluginTemplate(Plugin):
         raise RuntimeError(f"Absichtlich ausgelöster Python-Fehler in {self.plugin_name}.")
 
     def __switch_logging_debug_mode(self):
-        """ Disables the DEBUG logging from the plugin and restarts the plugin. """
+        """Disables the DEBUG logging from the plugin and restarts the plugin."""
         current_state = "aktiv" if self.is_logging_debug_active() else "inaktiv"
         new_state = "deaktivieren" if self.is_logging_debug_active() else "aktivieren"
 
@@ -387,7 +397,7 @@ class PluginTemplate(Plugin):
             f"Das Plugin '{self.plugin_name}' wird anschließend neugestartet.\n"
             f"Etwaige Fenster müssen manuell neu geöffnet werden.\n"
             f"Ungespeicherte Änderungen können verloren gehen.",
-            abort_but_visible=True
+            abort_but_visible=True,
         )
 
         if not confirmed:
@@ -412,32 +422,31 @@ class PluginTemplate(Plugin):
         self.reload()
 
     def __switch_accessibility_mode(self):
-        """ Disables/Enables the accessibility mode from the plugin and restarts the plugin. """
+        """Disables/Enables the accessibility mode from the plugin and restarts the plugin."""
         self._accessibility_config.read(self.accessibility_config_path)
         if self.is_accessibility_mode_active():
-            self._accessibility_config.set('accessibility', 'enable', 'false')
+            self._accessibility_config.set("accessibility", "enable", "false")
         else:
-            if not self._accessibility_config.has_section('accessibility'):
-                self._accessibility_config.add_section('accessibility')
-            self._accessibility_config.set('accessibility', 'enable', 'true')
+            if not self._accessibility_config.has_section("accessibility"):
+                self._accessibility_config.add_section("accessibility")
+            self._accessibility_config.set("accessibility", "enable", "true")
 
-        with open(self.accessibility_config_path, 'w', encoding='utf-8') as configfile:
+        with open(self.accessibility_config_path, "w", encoding="utf-8") as configfile:
             self._accessibility_config.write(configfile)
 
         self.reload()
 
     def reloaded(self):
-        """ Show a success message after the plugin has been reloaded. """
-        self.iface.messageBar().pushSuccess(
-            f"{self.plugin_menu_name}",
-            "QGIS-Plugin erfolgreich neugestartet")
+        """Show a success message after the plugin has been reloaded."""
+        self.iface.messageBar().pushSuccess(f"{self.plugin_menu_name}", "QGIS-Plugin erfolgreich neugestartet")
 
     def reload(self):
-        """ Reloads this QGIS plugin """
+        """Reloads this QGIS plugin"""
         if not self.is_qgis_plugin():
             return
 
-        from qgis.utils import reloadPlugin, plugins
+        from qgis.utils import plugins, reloadPlugin
+
         module = os.path.basename(self.get_plugin().plugin_dir)
         reloadPlugin(module)
         module = plugins[module]
@@ -445,7 +454,7 @@ class PluginTemplate(Plugin):
         self.pluginUnloaded.emit()
 
     def unload(self, self_unload: bool = False):
-        """ Auto-call when plugin will be unloaded from QGIS plugin manager. """
+        """Auto-call when plugin will be unloaded from QGIS plugin manager."""
         super().unload()
 
         QApplication.restoreOverrideCursor()
@@ -468,7 +477,7 @@ class PluginTemplate(Plugin):
         self.clear_temp_files()
 
     def __repr__(self) -> str:
-        """ Return a representation with version, menu name and managing object. """
+        """Return a representation with version, menu name and managing object."""
         if self.is_qgis_plugin():
             managed_by = "QgsApplication(stand-alone)"
             plugin = ""
@@ -484,5 +493,7 @@ class PluginTemplate(Plugin):
         version = getattr(self, "plugin_version", "not set")
         plugin_menu_name = getattr(self, "plugin_menu_name", "not set")
 
-        return f"{self.__class__.__name__}(version={version}, " \
-               f"plugin_menu_name={plugin_menu_name}, managed_by={managed_by}{plugin})"
+        return (
+            f"{self.__class__.__name__}(version={version}, "
+            f"plugin_menu_name={plugin_menu_name}, managed_by={managed_by}{plugin})"
+        )

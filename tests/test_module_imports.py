@@ -11,7 +11,6 @@ import pytest
 
 from ..submodules.base.tests.functions import new_qgis_project
 
-
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_PACKAGE = __package__.rsplit(".", 1)[0]
 EXCLUDED_DIRECTORIES = {"__pycache__", "venv", "env", "build", "dist", ".git"}
@@ -28,16 +27,16 @@ def get_module_files() -> tuple[Path, ...]:
     module_files = []
     for directory, subdirectories, filenames in os.walk(PLUGIN_ROOT):
         subdirectories[:] = sorted(
-            name for name in subdirectories
-            if not name.startswith(".") and name not in EXCLUDED_DIRECTORIES
+            name for name in subdirectories if not name.startswith(".") and name not in EXCLUDED_DIRECTORIES
         )
         for filename in filenames:
             if not filename.endswith(".py"):
                 continue
             path = Path(directory) / filename
             relative_dir = Path(directory).relative_to(PLUGIN_ROOT).as_posix()
-            if (path.relative_to(PLUGIN_ROOT).as_posix() not in EXCLUDED_FILES
-                    and not any(map(relative_dir.startswith, EXCLUDE_PATHS))):
+            if path.relative_to(PLUGIN_ROOT).as_posix() not in EXCLUDED_FILES and not any(
+                map(relative_dir.startswith, EXCLUDE_PATHS)
+            ):
                 module_files.append(path)
     return tuple(sorted(module_files))
 

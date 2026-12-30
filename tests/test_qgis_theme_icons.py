@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 felixvons
 # SPDX-License-Identifier: GPL-3.0-only
-""" Regression tests for the QGIS theme icon preview. """
+"""Regression tests for the QGIS theme icon preview."""
 
 import os
 import sys
-
 from pathlib import Path
 from typing import Dict, Iterator, List, Tuple
 from unittest.mock import Mock
@@ -15,7 +14,6 @@ import pytest
 pytest.importorskip("qgis.core", reason="PyQGIS is required for the theme icon preview")
 
 import qgis.utils
-
 from qgis.core import QgsApplication
 from qgis.gui import QgisInterface
 from qgis.PyQt.QtCore import QCoreApplication, QDir, QDirIterator, QEvent, QFile, QIODevice
@@ -28,12 +26,12 @@ from ..submodules.base.ui.base_plugin import Plugin
 
 
 class PreviewPlugin(Plugin):
-    """ Provide a minimal real plugin host for the preview. """
+    """Provide a minimal real plugin host for the preview."""
 
     def __init__(self, path: Path):
-        """ Initialize plugin settings in a temporary directory.
+        """Initialize plugin settings in a temporary directory.
 
-            :param path: temporary plugin settings directory
+        :param path: temporary plugin settings directory
         """
         self.plugin_name = "Icon preview test"
         self.plugin_menu_name = "Icon preview test"
@@ -47,7 +45,7 @@ class PreviewPlugin(Plugin):
 
 @pytest.fixture(scope="module")
 def qgis_application() -> Iterator[QgsApplication]:
-    """ Provide a QGIS application for rendering the preview icons. """
+    """Provide a QGIS application for rendering the preview icons."""
     app = QgsApplication.instance()
     if app is None:
         if sys.platform.startswith("linux") and not any(
@@ -59,13 +57,12 @@ def qgis_application() -> Iterator[QgsApplication]:
 
 
 @pytest.fixture
-def plugin_host(qgis_application: QgsApplication, monkeypatch: pytest.MonkeyPatch,
-                tmp_path: Path) -> Iterator[Plugin]:
-    """ Create a plugin host with a mock QGIS interface and a real main window.
+def plugin_host(qgis_application: QgsApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Plugin]:
+    """Create a plugin host with a mock QGIS interface and a real main window.
 
-        :param qgis_application: application used by the plugin
-        :param monkeypatch: temporary QGIS interface replacement
-        :param tmp_path: temporary plugin settings directory
+    :param qgis_application: application used by the plugin
+    :param monkeypatch: temporary QGIS interface replacement
+    :param tmp_path: temporary plugin settings directory
     """
     main_window = QMainWindow()
     iface = Mock(spec=QgisInterface)
@@ -80,10 +77,10 @@ def plugin_host(qgis_application: QgsApplication, monkeypatch: pytest.MonkeyPatc
 
 
 def test_preview_action_replaces_and_unloads_window(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch):
-    """ Replace the existing preview on each action and clean up through the host.
+    """Replace the existing preview on each action and clean up through the host.
 
-        :param plugin_host: plugin managing the preview windows
-        :param monkeypatch: temporary discovery replacement
+    :param plugin_host: plugin managing the preview windows
+    :param monkeypatch: temporary discovery replacement
     """
     monkeypatch.setattr(QgisDefaultThemeTable, "_discover_icons", lambda self: ["mActionShowAllLayers.svg"])
     dockwidget.init(plugin_host)
@@ -124,17 +121,17 @@ def test_preview_action_replaces_and_unloads_window(plugin_host: Plugin, monkeyp
 
 
 def test_preview_ignores_reentrant_open_while_loading(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch):
-    """ Avoid creating another preview when event processing reenters the opener.
+    """Avoid creating another preview when event processing reenters the opener.
 
-        :param plugin_host: plugin managing the preview
-        :param monkeypatch: temporary discovery replacement
+    :param plugin_host: plugin managing the preview
+    :param monkeypatch: temporary discovery replacement
     """
     calls = []
 
     def discover(_window: QgisDefaultThemeTable) -> List[str]:
-        """ Trigger an additional request while the first preview is loading.
+        """Trigger an additional request while the first preview is loading.
 
-            :param _window: preview being initialized
+        :param _window: preview being initialized
         """
         calls.append(True)
         if len(calls) == 1:
@@ -150,10 +147,10 @@ def test_preview_ignores_reentrant_open_while_loading(plugin_host: Plugin, monke
 
 
 def test_missing_theme_does_not_leave_a_window(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch):
-    """ Clean up a failed preview initialization without registering a module.
+    """Clean up a failed preview initialization without registering a module.
 
-        :param plugin_host: plugin managing the preview windows
-        :param monkeypatch: temporary theme path replacement
+    :param plugin_host: plugin managing the preview windows
+    :param monkeypatch: temporary theme path replacement
     """
     monkeypatch.setattr(QgsApplication, "activeThemePath", staticmethod(lambda: ""))
     monkeypatch.setattr(QgsApplication, "defaultThemePath", staticmethod(lambda: ""))
@@ -165,21 +162,21 @@ def test_missing_theme_does_not_leave_a_window(plugin_host: Plugin, monkeypatch:
 
 
 def test_failed_replacement_unloads_old_window_and_allows_retry(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch):
-    """ Unload the old preview and allow a retry if replacement initialization fails.
+    """Unload the old preview and allow a retry if replacement initialization fails.
 
-        :param plugin_host: plugin managing the preview
-        :param monkeypatch: temporary discovery replacement
+    :param plugin_host: plugin managing the preview
+    :param monkeypatch: temporary discovery replacement
     """
     monkeypatch.setattr(QgisDefaultThemeTable, "_discover_icons", lambda self: ["mActionShowAllLayers.svg"])
     dockwidget.show_icon(plugin_host)
     previous = next(iter(plugin_host._modules.values()))
 
     def fail_discovery(_window: QgisDefaultThemeTable) -> List[str]:
-        """ Raise the error produced when theme directories are unavailable.
+        """Raise the error produced when theme directories are unavailable.
 
-            :param _window: preview being initialized
+        :param _window: preview being initialized
 
-            :raises FileNotFoundError: theme directories are unavailable
+        :raises FileNotFoundError: theme directories are unavailable
         """
         raise FileNotFoundError("QGIS theme directory unavailable")
 
@@ -199,9 +196,9 @@ def test_failed_replacement_unloads_old_window_and_allows_retry(plugin_host: Plu
 
 
 def test_preview_action_loads_installed_qgis_theme(plugin_host: Plugin):
-    """ Open and interact with installed QGIS theme icons through the plugin action.
+    """Open and interact with installed QGIS theme icons through the plugin action.
 
-        :param plugin_host: plugin managing the preview window
+    :param plugin_host: plugin managing the preview window
     """
     if not QDir(QgsApplication.defaultThemePath()).exists():
         pytest.skip("The QGIS default theme resources are required")
@@ -220,13 +217,14 @@ def test_preview_action_loads_installed_qgis_theme(plugin_host: Plugin):
 
 
 @pytest.fixture
-def theme_preview(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch,
-                  tmp_path: Path) -> Iterator[Tuple[QgisDefaultThemeTable, Dict[str, int]]]:
-    """ Provide a preview with filesystem and Qt-resource theme icons.
+def theme_preview(
+    plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Iterator[Tuple[QgisDefaultThemeTable, Dict[str, int]]]:
+    """Provide a preview with filesystem and Qt-resource theme icons.
 
-        :param plugin_host: plugin managing the preview
-        :param monkeypatch: temporary QGIS API replacements
-        :param tmp_path: temporary filesystem theme directory
+    :param plugin_host: plugin managing the preview
+    :param monkeypatch: temporary QGIS API replacements
+    :param tmp_path: temporary filesystem theme directory
     """
     resource_root = ":/images/themes/default"
     resource_theme = f"{resource_root}/mesh"
@@ -257,9 +255,9 @@ def theme_preview(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch,
         (tmp_path / f"invalid-{index}.txt").write_text("not an image", encoding="utf-8")
 
     def theme_icon(name: str) -> QIcon:
-        """ Return the active theme icon, or the default theme fallback.
+        """Return the active theme icon, or the default theme fallback.
 
-            :param name: relative theme icon path
+        :param name: relative theme icon path
         """
         active = tmp_path / name
         return QIcon(str(active) if active.is_file() else f"{resource_theme}/{name}")
@@ -267,9 +265,9 @@ def theme_preview(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch,
     calls = {"process_events": 0}
 
     def process_events(*_args: object):
-        """ Count event processing calls during preview construction.
+        """Count event processing calls during preview construction.
 
-            :param _args: optional Qt event-processing arguments
+        :param _args: optional Qt event-processing arguments
         """
         calls["process_events"] += 1
 
@@ -284,9 +282,9 @@ def theme_preview(plugin_host: Plugin, monkeypatch: pytest.MonkeyPatch,
 
 
 def test_theme_discovery_filters_unrenderable_files(theme_preview: Tuple[QgisDefaultThemeTable, Dict[str, int]]):
-    """ Show renderable icons from both theme sources without duplicates.
+    """Show renderable icons from both theme sources without duplicates.
 
-        :param theme_preview: preview and recorded event-processing calls
+    :param theme_preview: preview and recorded event-processing calls
     """
     window, _calls = theme_preview
     assert {"custom.svg", "custom.png", "custom.gif", "MultiTop.svg", "Depth.svg"} <= set(window.files)
@@ -296,18 +294,18 @@ def test_theme_discovery_filters_unrenderable_files(theme_preview: Tuple[QgisDef
 
 
 def test_discovery_batches_progress_updates(theme_preview: Tuple[QgisDefaultThemeTable, Dict[str, int]]):
-    """ Limit event processing while retaining progress updates.
+    """Limit event processing while retaining progress updates.
 
-        :param theme_preview: preview and recorded event-processing calls
+    :param theme_preview: preview and recorded event-processing calls
     """
     _window, calls = theme_preview
     assert 1 < calls["process_events"] <= 50
 
 
 def test_filter_and_selection_labels_source_reference(theme_preview: Tuple[QgisDefaultThemeTable, Dict[str, int]]):
-    """ Filter icons and label the generated default-theme source reference.
+    """Filter icons and label the generated default-theme source reference.
 
-        :param theme_preview: preview and recorded event-processing calls
+    :param theme_preview: preview and recorded event-processing calls
     """
     window, _calls = theme_preview
     window.search.setText("custom.png")

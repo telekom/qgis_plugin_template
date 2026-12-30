@@ -1,37 +1,43 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-""" Preview available QGIS theme icons and their loading code. """
+"""Preview available QGIS theme icons and their loading code."""
 
 from math import ceil
 from typing import Any, List
 
+from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QDir, QDirIterator, QSize, Qt
 from qgis.PyQt.QtGui import QCloseEvent, QIcon
-from qgis.PyQt.QtWidgets import (QApplication, QLineEdit, QMainWindow, QPlainTextEdit,
-                                 QProgressBar, QSlider, QStatusBar,
-                                 QToolButton)
-from qgis.core import QgsApplication
+from qgis.PyQt.QtWidgets import (
+    QApplication,
+    QLineEdit,
+    QMainWindow,
+    QPlainTextEdit,
+    QProgressBar,
+    QSlider,
+    QStatusBar,
+    QToolButton,
+)
 
 from ...submodules.base.ui.base_class import UiModuleBase
-
 
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 
 
 class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
-    """ Preview renderable icons from the active and default QGIS themes. """
+    """Preview renderable icons from the active and default QGIS themes."""
 
     PlainEdit_Code: QPlainTextEdit
     slider_columns: QSlider
     slider_size: QSlider
 
     def __init__(self, **kwargs: Any):
-        """ Create the theme icon preview.
+        """Create the theme icon preview.
 
-            :param kwargs: module arguments including the plugin, module name and optional parent
+        :param kwargs: module arguments including the plugin, module name and optional parent
 
-            :raises FileNotFoundError: neither theme directory is available
+        :raises FileNotFoundError: neither theme directory is available
         """
         UiModuleBase.__init__(self, **kwargs)
         QMainWindow.__init__(self, kwargs.get("parent"))
@@ -76,22 +82,19 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
         self.reset_table()
 
     def _discover_icons(self) -> List[str]:
-        """ Return sorted, renderable icon paths from the available QGIS themes.
+        """Return sorted, renderable icon paths from the available QGIS themes.
 
-            :raises FileNotFoundError: neither theme directory is available
+        :raises FileNotFoundError: neither theme directory is available
         """
         theme_dirs = []
-        for theme_path in (QgsApplication.activeThemePath(),
-                           QgsApplication.defaultThemePath()):
+        for theme_path in (QgsApplication.activeThemePath(), QgsApplication.defaultThemePath()):
             if theme_path and QDir(theme_path).exists() and theme_path not in theme_dirs:
                 theme_dirs.append(theme_path)
 
         if not theme_dirs:
             raise FileNotFoundError("Could not find the active or default QGIS theme directory.")
 
-        self.progress.setToolTip(
-            "Theme directories:\n" + "\n".join(str(path) for path in theme_dirs)
-        )
+        self.progress.setToolTip("Theme directories:\n" + "\n".join(str(path) for path in theme_dirs))
         files = set()
         for theme_dir in theme_dirs:
             iterator = QDirIterator(theme_dir, QDir.Files, QDirIterator.Subdirectories)
@@ -114,14 +117,15 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
         return icons
 
     def button_clicked(self, icon: str):
-        """ Display code to load the selected icon and a default-theme source reference.
+        """Display code to load the selected icon and a default-theme source reference.
 
-            :param icon: relative theme icon path
+        :param icon: relative theme icon path
         """
         code = f'#   "{icon}"\n'
         code += f'icon: QIcon = QgsApplication.getThemeIcon("{icon}")\n'
-        code += f'pix: QPixmap = QgsApplication.getThemePixmap("{icon}", ' \
-                f'QColor(0, 0, 0, 0), QColor(0, 0, 0, 0), size=64)'
+        code += (
+            f'pix: QPixmap = QgsApplication.getThemePixmap("{icon}", QColor(0, 0, 0, 0), QColor(0, 0, 0, 0), size=64)'
+        )
 
         # create url to Github
         base_url = "https://github.com/qgis/QGIS/tree/master/images/themes/default/"
@@ -132,14 +136,14 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
         self.PlainEdit_Code.setPlainText(code)
 
     def set_slider_label_text(self):
-        """ Update the slider labels with their current and maximum values. """
+        """Update the slider labels with their current and maximum values."""
         self.Label_Columns.setText(f"Columns ({self.slider_columns.value()} / {self.slider_columns.maximum()}):")
         self.Label_Size.setText(f"Icon Size ({self.slider_size.value()} / {self.slider_size.maximum()}):")
 
     def reset_table(self):
-        """ Rebuild the icon table for the current search and slider settings.
+        """Rebuild the icon table for the current search and slider settings.
 
-            Leave the existing table unchanged while a slider is pressed or when no icons match.
+        Leave the existing table unchanged while a slider is pressed or when no icons match.
         """
         self.search.setStyleSheet("")
 
@@ -174,14 +178,14 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
 
     @property
     def files(self) -> List[str]:
-        """ Return icon paths matching the case-insensitive search text. """
+        """Return icon paths matching the case-insensitive search text."""
         search = self.search.text()
         files = [f for f in self._files if search.lower() in f.lower()] if search else self._files
 
         return files
 
     def resize_cells(self):
-        """ Populate and size the icon table for the current filter and sliders. """
+        """Populate and size the icon table for the current filter and sliders."""
 
         size = self.slider_size.value()
 
@@ -220,9 +224,9 @@ class QgisDefaultThemeTable(UiModuleBase, QMainWindow, FORM_CLASS):
         self.progress.setFormat(f"Tabelle geladen mit {len(files)} Icons.")
 
     def closeEvent(self, event: QCloseEvent):
-        """ Unregister the preview when its window is closed.
+        """Unregister the preview when its window is closed.
 
-            :param event: close event from Qt
+        :param event: close event from Qt
         """
         self.TableWidget_Icons.clear()
         if not self.unloaded:

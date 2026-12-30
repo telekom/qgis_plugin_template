@@ -22,8 +22,7 @@ class TestModuleDummy(ModuleDummy):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.set_text(f"Hello I am module '{self.__class__.__name__}'.\n\n"
-                      f"My object id is {id(self)}")
+        self.set_text(f"Hello I am module '{self.__class__.__name__}'.\n\nMy object id is {id(self)}")
 
 
 class TestModuleDummyInheritanceError(WrongInheritanceOrder0, WrongInheritanceOrder1, TestModuleDummy):
@@ -51,9 +50,9 @@ class TestModuleDummy4(TestModuleDummy):
 class TestTabModuleDummy5(TabModuleBase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _, frame_0 = self.insert_module_tab(0, "Hilfe", 'dummy0')
-        _, frame_1 = self.insert_module_tab(1, "TestModuleDummy1", 'dummy1')
-        
+        _, frame_0 = self.insert_module_tab(0, "Hilfe", "dummy0")
+        _, frame_1 = self.insert_module_tab(1, "TestModuleDummy1", "dummy1")
+
         self.add_ui_module("TestModuleDummy1", frame_0, TestModuleDummy1)
         self.add_ui_module("TestModuleDummy1", frame_1, TestModuleDummy1)
 
@@ -62,18 +61,23 @@ class TestTabModuleDummy5(TabModuleBase):
 
 
 KEY = "Test"
-LIST_TEST_CLASSES = [TestModuleDummyInheritanceError, TestModuleDummy1, TestModuleDummy2,
-                     TestModuleDummy3, TestModuleDummy4, TestTabModuleDummy5]
+LIST_TEST_CLASSES = [
+    TestModuleDummyInheritanceError,
+    TestModuleDummy1,
+    TestModuleDummy2,
+    TestModuleDummy3,
+    TestModuleDummy4,
+    TestTabModuleDummy5,
+]
 
 
 # ClassName(base class from qt Designer (QMainWindow), a module base, collected forms as form class from ui file)
 # BASE_CLASS can be replaced in to an other compatible base class, e.g. QDockWidget
 # -> if you do so, you have to change BASE_CLASS.__init__ too
 class TestShowModules(UiModuleBase, BASE_CLASS, FORM_CLASS):
-
     def __init__(self, *args, **kwargs):
         UiModuleBase.__init__(self, *args, **kwargs)
-        BASE_CLASS.__init__(self, kwargs.get('parent', None))
+        BASE_CLASS.__init__(self, kwargs.get("parent", None))
 
         self.setupUi(self)
 

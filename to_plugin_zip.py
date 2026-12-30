@@ -2,12 +2,11 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+import getopt
 import os
 import sys
-import getopt
-
-from typing import Optional, List
 from pathlib import Path
+from typing import List, Optional
 
 
 def build(zip_file_name, repo_location, destination_zip_file, *, ignore_paths: Optional[List[str]] = None):
@@ -18,15 +17,25 @@ def build(zip_file_name, repo_location, destination_zip_file, *, ignore_paths: O
 
     ignore_paths = ignore_paths + [
         # root folder
-        ".idea", ".editorconfig", ".gitignore", ".gitignore", ".git", ".vscode",
-        ".mypy_cache", ".gitlab-ci.yml", ".gitlab",
-        "_cicd", "README.md",
-        "docs", "tests",
-
+        ".idea",
+        ".editorconfig",
+        ".gitignore",
+        ".gitignore",
+        ".git",
+        ".vscode",
+        ".mypy_cache",
+        ".gitlab-ci.yml",
+        ".gitlab",
+        "_cicd",
+        "README.md",
+        "docs",
+        "tests",
         # submodules/base (plugin_base)
-        "submodules/base/.git", "submodules/base/.gitignore", "submodules/base/.editorconfig",
-        "submodules/base/docs", "submodules/base/tests",
-
+        "submodules/base/.git",
+        "submodules/base/.gitignore",
+        "submodules/base/.editorconfig",
+        "submodules/base/docs",
+        "submodules/base/tests",
         # add other folders here to ignore
     ]
 
@@ -34,19 +43,15 @@ def build(zip_file_name, repo_location, destination_zip_file, *, ignore_paths: O
     sys.path.insert(0, p)
 
     from submodules.base.create_plugin_zip import CreatePluginZip
-    obj = CreatePluginZip(zip_file_name,
-                          repo_location,
-                          destination_zip_file,
-                          ignore_paths=ignore_paths,
-                          overwrite=True)
+
+    obj = CreatePluginZip(zip_file_name, repo_location, destination_zip_file, ignore_paths=ignore_paths, overwrite=True)
     return obj
 
 
 def from_sys_args(argv):
-    """ Run this script from console with or without argument.
+    """Run this script from console with or without argument.
 
-        Arguments:
-
+    Arguments:
             * `-o` with destination zip file name like "path/to/archive.zip", defaults to this file location
             * `-x` with ";" path list "path/to/file.y;path/to/test.a" (relative or absolute paths)
 
