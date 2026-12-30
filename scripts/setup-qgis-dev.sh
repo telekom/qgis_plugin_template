@@ -222,7 +222,7 @@ install_pre_commit_hook() (
         # QGIS Python needs bundled DLLs such as sqlite3.dll for pre-commit.
         export PATH="$qgis_root/bin:$PATH"
     fi
-    env -u PYTHONHOME PYTHONNOUSERSITE=1 "$2" -m pre_commit install
+    env -u PYTHONHOME PYTHONNOUSERSITE=1 "$2" -m pre_commit install --config "$3"
     # pre-commit chains a previously existing hook as pre-commit.legacy; never keep it.
     legacy_hook="$(git rev-parse --git-path hooks/pre-commit.legacy)"
     if [[ -f "$legacy_hook" || -L "$legacy_hook" ]]; then
@@ -239,83 +239,10 @@ install_pre_commit_hook() (
 
 if [[ -e "$workspace_dir/.git" ]] && git -C "$workspace_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     printf 'Installing the pre-commit hook ...\n'
-    install_pre_commit_hook "$workspace_dir" "$venv_python"
+    install_pre_commit_hook "$workspace_dir" "$venv_python" "$workspace_dir/.pre-commit-config.yaml"
 else
     printf '%s\n' 'Skipping pre-commit hook installation: this is not a Git checkout.'
 fi
-
-setup_submodule() (
-    local submodule_dir submodule_venv submodule_python submodule_marker configured_root expected_root site_packages pre_commit_available
-    submodule_dir="$(cd "$1" && pwd)"
-    submodule_venv="$submodule_dir/.venv"
-    submodule_marker="$submodule_venv/.qgis-dev-root"
-
-    if [[ "$platform" == "windows" ]]; then
-        submodule_python="$submodule_venv/Scripts/python.exe"
-        export PATH="$qgis_root/bin:$PATH"
-    else
-        submodule_python="$submodule_venv/bin/python"
-    fi
-
-    printf 'Setting up submodule %s ...\n' "$submodule_dir"
-    if [[ -L "$submodule_venv" ]]; then
-        printf 'Cannot reuse a symlinked environment: %s\n' "$submodule_venv" >&2
-        return 1
-    fi
-    if [[ -e "$submodule_venv" ]]; then
-        if [[ ! -x "$submodule_python" || ! -f "$submodule_marker" ]]; then
-            printf 'Cannot reuse unmanaged or incomplete environment: %s\n' "$submodule_venv" >&2
-            return 1
-        fi
-        configured_root="$(tr -d '\r\n' < "$submodule_marker")"
-        if [[ "$platform" == "windows" ]]; then
-            configured_root="${configured_root,,}"
-            expected_root="${qgis_root_env,,}"
-        else
-            expected_root="$qgis_root_env"
-        fi
-        if [[ "$configured_root" != "$expected_root" ]]; then
-            printf 'Environment %s was created for a different QGIS installation; it was not changed.\n' "$submodule_venv" >&2
-            return 1
-        fi
-    else
-        env -u PYTHONHOME "$python_executable" -m venv --system-site-packages "$submodule_venv"
-    fi
-
-    if [[ "$platform" == "windows" ]]; then
-        site_packages="$submodule_venv/Lib/site-packages"
-        printf '%s\n' "$qgis_python_env" > "$site_packages/qgis-dev.pth"
-    else
-        site_packages="$(env -u PYTHONHOME PYTHONNOUSERSITE=1 "$submodule_python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
-        printf '%s\n' "$qgis_python_dir" "$qgis_python_dir/plugins" > "$site_packages/qgis-dev.pth"
-    fi
-    printf '%s\n' "$qgis_root_env" > "$submodule_marker"
-    if [[ ! -e "$submodule_venv/.gitignore" ]]; then
-        printf '*\n' > "$submodule_venv/.gitignore"
-    fi
-
-    if [[ -f "$submodule_dir/requirements-dev.txt" ]]; then
-        printf 'Installing development dependencies for %s ...\n' "$submodule_dir"
-        env -u PYTHONHOME PYTHONNOUSERSITE=1 "$submodule_python" -m pip install \
-            --disable-pip-version-check \
-            --requirement "$submodule_dir/requirements-dev.txt"
-    else
-        printf 'No requirements-dev.txt in %s; skipping dependency installation.\n' "$submodule_dir"
-    fi
-
-    if [[ -f "$submodule_dir/.pre-commit-config.yaml" ]]; then
-        pre_commit_available="$(env -u PYTHONHOME PYTHONNOUSERSITE=1 "$submodule_python" -c \
-            'import importlib.util; print(importlib.util.find_spec("pre_commit") is not None)')"
-        if [[ "$pre_commit_available" == "False" ]]; then
-            env -u PYTHONHOME PYTHONNOUSERSITE=1 "$submodule_python" -m pip install \
-                --disable-pip-version-check --constraint "$workspace_dir/requirements-dev.txt" pre-commit
-        fi
-        printf 'Installing the pre-commit hook for %s ...\n' "$submodule_dir"
-        install_pre_commit_hook "$submodule_dir" "$submodule_python"
-    else
-        printf 'No pre-commit configuration in %s; skipping hook installation.\n' "$submodule_dir"
-    fi
-)
 
 if [[ -f "$workspace_dir/.gitmodules" && -e "$workspace_dir/.git" ]]; then
     submodule_list="$(mktemp)"
@@ -323,7 +250,8 @@ if [[ -f "$workspace_dir/.gitmodules" && -e "$workspace_dir/.git" ]]; then
     git -C "$workspace_dir" submodule foreach --quiet --recursive \
         'printf "%s\0" "$toplevel/$sm_path"' > "$submodule_list"
     while IFS= read -r -d '' submodule_dir; do
-        setup_submodule "$submodule_dir"
+        printf 'Installing the root pre-commit hook for submodule %s ...\n' "$submodule_dir"
+        install_pre_commit_hook "$submodule_dir" "$venv_python" "$workspace_dir/.pre-commit-config.yaml"
     done < "$submodule_list"
     rm -f -- "$submodule_list"
     trap - EXIT

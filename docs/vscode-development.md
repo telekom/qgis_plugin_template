@@ -52,10 +52,10 @@ so VS Code can discover the platform-specific interpreter. If VS Code has
 cached a previously selected interpreter, run **Python: Select Interpreter**
 once and choose the interpreter in `.venv`.
 
-The setup script also initializes the repository's Git submodules and creates
-a separate QGIS-derived `.venv` in each initialized submodule, including nested
-submodules. Empty submodule directories contain no Python source, so neither
-Python nor an IDE can resolve imports from them.
+The setup script also initializes the repository's Git submodules, including
+nested submodules. It does not create virtual environments or install
+development requirements inside submodules. Existing submodule environments
+are left unchanged.
 
 It installs the pinned development packages from `requirements-dev.txt` into
 the local environment. This guarantees that pytest, QGIS stubs, and PyQt5 stubs
@@ -63,19 +63,14 @@ are available even when the QGIS installation does not include them. The stub
 packages provide completion, type information, and navigation for the native
 QGIS and Qt APIs.
 
-For a Git checkout, the setup script installs the root repository's pre-commit
-hook. It also installs each submodule's development requirements and, when a
-pre-commit configuration exists, its hook. Missing submodule requirements or
-hook configurations are reported and skipped. The root hook is skipped when the
-plugin is not a Git checkout. After installing a hook, setup always deletes
-`pre-commit.legacy`, including custom hooks that pre-commit moved there. Back up
-any hook logic you want to keep before running setup. A
-`pre-commit.legacy.disabled` file is deleted only if it contains just
-`#!/bin/bash`.
-
-Existing submodule environments are reused only when they were created for the
-same QGIS installation by this setup. Otherwise setup stops without changing
-them; back up or remove an incompatible environment before rerunning setup.
+For a Git checkout, the setup script installs the root repository's
+pre-commit configuration in the root and every initialized submodule, using
+the root `.venv`. The root hook is skipped when the plugin is not a Git
+checkout. After installing each hook, setup deletes `pre-commit.legacy`,
+including custom hooks that pre-commit moved there. Checks configured only in
+those hooks, such as a GitLeaks hook, will not run. Back up any hook logic you
+want to keep before running setup. A `pre-commit.legacy.disabled` file is
+deleted only if it contains just `#!/bin/bash`.
 
 The script may be rerun after a QGIS upgrade. Its generated files (`.venv` and
 `.venv.env`) are machine-local and ignored. The VS Code settings and setup script are
