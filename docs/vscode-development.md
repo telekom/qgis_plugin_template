@@ -67,7 +67,8 @@ For a Git checkout, the setup script installs the root repository's pre-commit
 hook. It also installs each submodule's development requirements and, when a
 pre-commit configuration exists, its hook. Missing submodule requirements or
 hook configurations are reported and skipped. The root hook is skipped when the
-plugin is not a Git checkout.
+plugin is not a Git checkout. On Windows, a legacy hook containing only
+`#!/bin/bash` is removed; other legacy hooks and existing backups are preserved.
 
 Existing submodule environments are reused only when they were created for the
 same QGIS installation by this setup. Otherwise setup stops without changing

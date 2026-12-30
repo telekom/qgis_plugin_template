@@ -216,7 +216,7 @@ printf 'Checking the environment ...\n'
 env -u PYTHONHOME PYTHONNOUSERSITE=1 "$venv_python" -c 'import sys, pytest; from pyplugin_installer import installer; from qgis.core import Qgis; print(f"Python {sys.version.split()[0]}, QGIS {Qgis.version()}, pytest {pytest.__version__}")'
 
 install_pre_commit_hook() (
-    local legacy_hook backup_hook
+    local legacy_hook
     cd "$1"
     if [[ "$platform" == "windows" ]]; then
         # QGIS Python needs bundled DLLs such as sqlite3.dll for pre-commit.
@@ -225,14 +225,9 @@ install_pre_commit_hook() (
     env -u PYTHONHOME PYTHONNOUSERSITE=1 "$2" -m pre_commit install
     if [[ "$platform" == "windows" ]]; then
         legacy_hook="$(git rev-parse --git-path hooks/pre-commit.legacy)"
-        if [[ -f "$legacy_hook" && "$(tr -d '\r' < "$legacy_hook")" == '#!/bin/bash' ]]; then
-            backup_hook="$legacy_hook.disabled"
-            if [[ -e "$backup_hook" || -L "$backup_hook" ]]; then
-                printf 'Cannot preserve empty legacy hook: %s already exists.\n' "$backup_hook" >&2
-                return 1
-            fi
-            mv -- "$legacy_hook" "$backup_hook"
-            printf 'Preserved empty legacy hook as %s.\n' "$backup_hook"
+        if [[ -f "$legacy_hook" && ! -L "$legacy_hook" && "$(tr -d '\r' < "$legacy_hook")" == '#!/bin/bash' ]]; then
+            rm -- "$legacy_hook"
+            printf 'Removed empty legacy hook: %s.\n' "$legacy_hook"
         fi
     fi
 )
