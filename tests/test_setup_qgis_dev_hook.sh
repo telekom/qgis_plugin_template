@@ -31,27 +31,27 @@ for repo in "$temp_dir/root" "$temp_dir/submodule"; do
     printf 'existing backup\n' > "$backup"
     install_pre_commit_hook "$repo" true
     [[ ! -e "$hook" && "$(cat "$backup")" == 'existing backup' ]]
+    printf '#!/bin/bash\r\n' > "$backup"
     install_pre_commit_hook "$repo" true
+    [[ ! -e "$backup" ]]
 
     printf '#!/bin/bash\nexit 1\n' > "$hook"
     install_pre_commit_hook "$repo" true
-    [[ "$(cat "$hook")" == $'#!/bin/bash\nexit 1' ]]
-    rm -- "$hook"
+    [[ ! -e "$hook" ]]
 
     printf '#!/bin/bash\n' > "$temp_dir/target"
     if MSYS=winsymlinks:nativestrict ln -s "$temp_dir/target" "$hook" 2>/dev/null && [[ -L "$hook" ]]; then
         install_pre_commit_hook "$repo" true
-        [[ -L "$hook" && -f "$temp_dir/target" ]]
-        rm -- "$hook"
+        [[ ! -L "$hook" && -f "$temp_dir/target" ]]
     else
         printf 'Symlink test unavailable for %s.\n' "$repo" >&2
         rm -f -- "$hook"
     fi
 
-    printf '#!/bin/bash\n' > "$hook"
+    printf 'custom\n' > "$hook"
     platform=linux
     install_pre_commit_hook "$repo" true
-    [[ -f "$hook" ]]
+    [[ ! -e "$hook" ]]
     platform=windows
 done
 

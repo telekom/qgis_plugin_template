@@ -216,19 +216,24 @@ printf 'Checking the environment ...\n'
 env -u PYTHONHOME PYTHONNOUSERSITE=1 "$venv_python" -c 'import sys, pytest; from pyplugin_installer import installer; from qgis.core import Qgis; print(f"Python {sys.version.split()[0]}, QGIS {Qgis.version()}, pytest {pytest.__version__}")'
 
 install_pre_commit_hook() (
-    local legacy_hook
+    local legacy_hook disabled_hook
     cd "$1"
     if [[ "$platform" == "windows" ]]; then
         # QGIS Python needs bundled DLLs such as sqlite3.dll for pre-commit.
         export PATH="$qgis_root/bin:$PATH"
     fi
     env -u PYTHONHOME PYTHONNOUSERSITE=1 "$2" -m pre_commit install
-    if [[ "$platform" == "windows" ]]; then
-        legacy_hook="$(git rev-parse --git-path hooks/pre-commit.legacy)"
-        if [[ -f "$legacy_hook" && ! -L "$legacy_hook" && "$(tr -d '\r' < "$legacy_hook")" == '#!/bin/bash' ]]; then
-            rm -- "$legacy_hook"
-            printf 'Removed empty legacy hook: %s.\n' "$legacy_hook"
-        fi
+    # pre-commit chains a previously existing hook as pre-commit.legacy; never keep it.
+    legacy_hook="$(git rev-parse --git-path hooks/pre-commit.legacy)"
+    if [[ -f "$legacy_hook" || -L "$legacy_hook" ]]; then
+        rm -f -- "$legacy_hook"
+        printf 'Removed legacy hook: %s.\n' "$legacy_hook"
+    fi
+    # Earlier versions of this script renamed empty legacy hooks instead of deleting them.
+    disabled_hook="$legacy_hook.disabled"
+    if [[ -f "$disabled_hook" && ! -L "$disabled_hook" && "$(tr -d '\r' < "$disabled_hook")" == '#!/bin/bash' ]]; then
+        rm -- "$disabled_hook"
+        printf 'Removed empty legacy hook backup: %s.\n' "$disabled_hook"
     fi
 )
 
