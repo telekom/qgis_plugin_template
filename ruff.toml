@@ -1,10 +1,15 @@
 line-length = 120
 
+[format]
+docstring-code-format = true
+docstring-code-line-length = 120
+
 [lint]
 preview = true
 select = ["F",      # Pyflakes
           "E",      # pycodestyle Error
           "W",      # pycodestyle Warning
+          "I",      # isort
           "RUF",    # Ruff specific rules
           "FURB",   # refurb
           "SIM",    # flake8 simplify (lots of use x instead of y)
@@ -19,6 +24,8 @@ select = ["F",      # Pyflakes
 fixable = ["W291",  # Trailing whitespace
            "W293",  # Blank line contains whitespace
            "W391",  # Too many newlines at end of file
+           "I",     # Import sorting
+           "D",     # Docstring formatting
            ]
 
 ignore = ["PLR0904",    # Too many public methods

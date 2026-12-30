@@ -93,6 +93,9 @@ QGIS exactly. The setup script avoids that mismatch.
 
 ## Linting and formatting
 
+- The pre-commit hooks run Ruff's safe lint fixes and formatter on staged Python
+  files. Install them once from the repository root with `pre-commit install`;
+  run them against all files with `pre-commit run --all-files`.
 - Pylance uses the QGIS-derived `.venv` for imports and type analysis.
 - Pylance is selected explicitly because the optional ty extension otherwise
   changes VS Code's default Python language server to `None`.
@@ -100,7 +103,8 @@ QGIS exactly. The setup script avoids that mismatch.
   the QGIS plugin package retain their relative-import context.
 - Ruff runs as its own native language server, so linting and PEP 8 checks do not
   depend on launching QGIS Python.
-- Ruff is the default formatter with a line length of 120.
+- Ruff is the default formatter with a line length of 120. It also formats code
+  examples in docstrings; the Ruff lint hook sorts imports.
 - If the Pylint extension is installed, its workspace configuration uses the
   same interpreter and suppresses false `no-name-in-module` reports for members
   exported dynamically by QGIS's SIP-generated modules.
