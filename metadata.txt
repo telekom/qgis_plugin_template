@@ -2,7 +2,7 @@
 # UTF-8 and CR LF important!
 
 # name: name in QGIS repository window
-name=QGIS Plugin Template
+name=QGIS Plugin Template test
 
 # plugin icon in QGIS repository window
 icon=templates/icons/icon.svg
