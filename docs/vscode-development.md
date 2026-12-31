@@ -68,9 +68,9 @@ pre-commit configuration in the root and every initialized submodule, using
 the root `.venv`. The root hook is skipped when the plugin is not a Git
 checkout. After installing each hook, setup deletes `pre-commit.legacy`,
 including custom hooks that pre-commit moved there. Checks configured only in
-those hooks, such as a GitLeaks hook, will not run. Back up any hook logic you
-want to keep before running setup. A `pre-commit.legacy.disabled` file is
-deleted only if it contains just `#!/bin/bash`.
+those hooks will not run. Back up any hook logic you want to keep before
+running setup. A `pre-commit.legacy.disabled` file is deleted only if it
+contains just `#!/bin/bash`.
 
 The script may be rerun after a QGIS upgrade. Its generated files (`.venv` and
 `.venv.env`) are machine-local and ignored. The VS Code settings and setup script are
@@ -103,10 +103,12 @@ QGIS exactly. The setup script avoids that mismatch.
 
 ## Linting and formatting
 
-- The pre-commit hook runs only Ruff's formatter on staged Python files; it
-  does not run lint checks or report lint warnings and errors. The setup script
-  installs it for Git checkouts; run it against all files with
-  `pre-commit run --all-files`.
+- The pre-commit hook runs Ruff's formatter on staged Python files and Gitleaks
+  on staged changes; it does not run lint checks or report lint warnings and
+  errors. Gitleaks must be on `PATH` or, on Windows, installed as
+  `Git\gitleaks.exe` under `Program Files`. If it is unavailable, the hook
+  fails. `pre-commit run --all-files` formats all tracked files, but Gitleaks
+  still scans only staged changes.
 - Pylance uses the QGIS-derived `.venv` for imports and type analysis.
 - Pylance is selected explicitly because the optional ty extension otherwise
   changes VS Code's default Python language server to `None`.

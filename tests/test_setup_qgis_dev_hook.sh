@@ -96,4 +96,60 @@ for repo in "$temp_dir/real-root" "$temp_dir/real-submodule"; do
     [[ "$output" == *root-config-applied* ]]
 done
 
+env -u PYTHONHOME PYTHONNOUSERSITE=1 "$test_python" -c '
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    config = yaml.safe_load(source)
+config["repos"] = [repo for repo in config["repos"] if repo["repo"] == "local"]
+with open(sys.argv[2], "w", encoding="utf-8") as target:
+    yaml.safe_dump(config, target)
+' "$workspace_dir/.pre-commit-config.yaml" "$config"
+
+bash_executable="$(command -v bash)"
+if [[ "$platform" == "windows" ]]; then
+    bash_executable="$(cygpath -w "$bash_executable")"
+fi
+env -u PYTHONHOME PYTHONNOUSERSITE=1 "$test_python" -c '
+import os
+import shlex
+import subprocess
+import sys
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    config = yaml.safe_load(source)
+hook = next(hook for repo in config["repos"] for hook in repo["hooks"] if hook["id"] == "gitleaks")
+args = shlex.split(hook["entry"])
+args[0] = sys.argv[2]
+env = dict(os.environ, PATH="")
+result = subprocess.run(args, env=env, capture_output=True, text=True, check=False)
+if result.returncode == 0 or "Gitleaks not found" not in result.stderr:
+    raise SystemExit("Missing Gitleaks did not fail with the expected message")
+' "$config" "$bash_executable"
+
+unset SKIP
+secret="AKIA""JXQ6A7TJ2L3M4H5N"
+for repo in "$temp_dir/real-root" "$temp_dir/real-submodule"; do
+    install_pre_commit_hook "$repo" "$test_python" "$config"
+    printf 'safe value\n' > "$repo/config.txt"
+    git -C "$repo" add config.txt
+    printf 'aws_access_key_id = "%s"\n' "$secret" > "$repo/config.txt"
+    output="$(git -C "$repo" hook run pre-commit 2>&1)" || {
+        printf 'Unstaged secret unexpectedly blocked the hook:\n%s\n' "$output" >&2
+        exit 1
+    }
+
+    git -C "$repo" add config.txt
+    if output="$(git -C "$repo" hook run pre-commit 2>&1)"; then
+        printf '%s\n' 'Staged test secret was not detected.' >&2
+        exit 1
+    fi
+    [[ "$output" == *'leaks found'* && "$output" != *"$secret"* ]] || {
+        printf '%s\n' 'Gitleaks did not report a redacted finding.' >&2
+        exit 1
+    }
+done
+
 printf '%s\n' 'Pre-commit hook tests passed.'

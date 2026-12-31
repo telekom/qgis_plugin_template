@@ -17,30 +17,33 @@ This repository is a template structure for QGIS plugins.
 
 The QGIS development setup described in
 [docs/vscode-development.md](docs/vscode-development.md) installs the root
-formatting-only pre-commit hook in the checkout and all initialized submodules.
+pre-commit hook in the checkout and all initialized submodules.
 It uses the root `.venv` and `.pre-commit-config.yaml`; it does not create
 submodule virtual environments. Setup removes existing `pre-commit.legacy`
-hooks, so checks configured only in those hooks will not run. To install the
+hooks, so checks configured only in those hooks will not run. The hook runs
+Ruff formatting and Gitleaks on staged changes. Gitleaks must be on `PATH` or,
+on Windows, installed as `Git\gitleaks.exe` under `Program Files`. A missing
+Gitleaks installation blocks the commit. To install the
 root hook manually from Git Bash in the repository root:
 
 ```bash
 ./.venv/Scripts/pre-commit.exe install
 ```
 
-To run the formatter manually on staged files, use:
+To run the checks manually on staged files, use:
 
 ```bash
 ./.venv/Scripts/pre-commit.exe run
 ```
 
-Add `--all-files` to run it on all tracked files:
+Add `--all-files` to format all tracked files:
 
 ```bash
 ./.venv/Scripts/pre-commit.exe run --all-files
 ```
 
-The Git hook runs only Ruff formatting. It does not run lint checks or report
-lint warnings and errors.
+Gitleaks still scans only staged changes when `--all-files` is supplied. The
+Git hook does not run lint checks or report lint warnings and errors.
 
 ## Format the base submodule manually
 
