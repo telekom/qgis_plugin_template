@@ -72,9 +72,13 @@ those hooks will not run. Back up any hook logic you want to keep before
 running setup. A `pre-commit.legacy.disabled` file is deleted only if it
 contains just `#!/bin/bash`.
 
-The script may be rerun after a QGIS upgrade. Its generated files (`.venv` and
-`.venv.env`) are machine-local and ignored. The VS Code settings and setup script are
-shared by the repository.
+Every run deletes an existing `.venv` and creates it from scratch, then
+reinstalls the development packages and pre-commit hooks. Packages installed
+into `.venv` manually are therefore lost. Rerun the script after a QGIS or
+Python upgrade. On Windows, close VS Code first if `.venv` cannot be deleted
+because its interpreter is in use. The generated `.venv`, including
+`.venv/qgis-dev.env`, is machine-local and ignored. The VS Code settings and
+setup script are shared by the repository.
 
 ## Why the batch file is not selected as the interpreter
 
@@ -130,7 +134,7 @@ QGIS exactly. The setup script avoids that mismatch.
 VS Code discovers pytest tests from the parent QGIS plugins directory so the
 plugin keeps its package context and relative imports work.
 
-The generated `.venv.env` records the selected QGIS installation and environment
+The generated `.venv/qgis-dev.env` records the selected QGIS installation and environment
 name and disables user-site packages so undeclared personal installations cannot
 hide missing dependencies. It does not set `PYTHONHOME`; the setup script also
 removes an inherited `PYTHONHOME` before invoking Python.
@@ -145,8 +149,7 @@ not over the virtual environment's packages.
   change which Python interpreter is used.
 - If `qgis` cannot be imported on Windows, rerun the setup script with the exact
   QGIS installation directory and reload VS Code.
-- If QGIS was upgraded in place and imports fail, delete `.venv` and rerun the
-  script.
+- If QGIS was upgraded in place and imports fail, rerun the script.
 - If Ruff is missing, accept the workspace's recommended extensions.
 - If QGIS or Qt completion is missing, accept the Pylance recommendation and run
   **Developer: Reload Window** after rerunning the setup script.

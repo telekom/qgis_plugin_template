@@ -1,7 +1,7 @@
 {
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
     "python.languageServer": "Pylance",
-    "python.envFile": "${workspaceFolder}/.venv.env",
+    "python.envFile": "${workspaceFolder}/.venv/qgis-dev.env",
     "python.terminal.activateEnvironment": true,
     "python.terminal.useEnvFile": true,
     "python.analysis.typeCheckingMode": "off",
