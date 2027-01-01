@@ -103,12 +103,15 @@ QGIS exactly. The setup script avoids that mismatch.
 
 ## Linting and formatting
 
-- The pre-commit hook runs Ruff's formatter on staged Python files and Gitleaks
-  on staged changes; it does not run lint checks or report lint warnings and
-  errors. Gitleaks must be on `PATH` or, on Windows, installed as
+- The pre-commit hook sorts imports and formats staged Python files with Ruff
+  and runs Gitleaks on staged changes; it does not run other lint checks or
+  report their warnings and errors. If Ruff modifies a file, the commit stops;
+  stage the file again and repeat the commit. If an import must keep its
+  position, for example because of a circular import, mark it with
+  `# isort: skip`. Gitleaks must be on `PATH` or, on Windows, installed as
   `Git\gitleaks.exe` under `Program Files`. If it is unavailable, the hook
-  fails. `pre-commit run --all-files` formats all tracked files, but Gitleaks
-  still scans only staged changes.
+  fails. `pre-commit run --all-files` sorts imports and formats all tracked
+  files, but Gitleaks still scans only staged changes.
 - Pylance uses the QGIS-derived `.venv` for imports and type analysis.
 - Pylance is selected explicitly because the optional ty extension otherwise
   changes VS Code's default Python language server to `None`.

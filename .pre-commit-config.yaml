@@ -5,6 +5,9 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8
     hooks:
+      - id: ruff-check
+        name: ruff import sorting
+        args: [--select, I, --fix]
       - id: ruff-format
   - repo: local
     hooks:
