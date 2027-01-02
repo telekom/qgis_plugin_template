@@ -1,30 +1,29 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 Deutsche Telekom Technik GmbH
 # SPDX-License-Identifier: GPL-3.0-only
-""" Test temporary pytest environment variables. """
+"""Test temporary pytest environment variables."""
 
 import os
-
 from pathlib import Path
 
 import pytest
 
-from ..test import (apply_pytest_environment_variables,
-                    load_pytest_environment_variables,
-                    restore_pytest_environment_variables)
+from ..test import (
+    apply_pytest_environment_variables,
+    load_pytest_environment_variables,
+    restore_pytest_environment_variables,
+)
 
 
 def test_pytest_environment_variables_restore(tmp_path: Path):
-    """ Restore existing and previously missing environment variables. """
+    """Restore existing and previously missing environment variables."""
     existing_name = "PYTEST_ENV_RESTORE_EXISTING"
     missing_name = "PYTEST_ENV_RESTORE_MISSING"
 
     env_file = tmp_path / "pytest.env"
     env_file.write_text(
-        "[pytest-environment-variables]\n"
-        f"{existing_name}=new-value\n"
-        f"{missing_name}=100%\n",
-        encoding="utf-8")
+        f"[pytest-environment-variables]\n{existing_name}=new-value\n{missing_name}=100%\n", encoding="utf-8"
+    )
 
     variables = load_pytest_environment_variables(env_file)
 
@@ -44,7 +43,7 @@ def test_pytest_environment_variables_restore(tmp_path: Path):
 
 
 def test_pytest_environment_variables_require_section(tmp_path: Path):
-    """ Reject env files without the pytest environment section. """
+    """Reject env files without the pytest environment section."""
     env_file = tmp_path / "invalid.env"
     env_file.write_text("[other]\nKEY=value\n", encoding="utf-8")
 

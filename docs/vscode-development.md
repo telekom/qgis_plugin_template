@@ -52,9 +52,10 @@ so VS Code can discover the platform-specific interpreter. If VS Code has
 cached a previously selected interpreter, run **Python: Select Interpreter**
 once and choose the interpreter in `.venv`.
 
-The setup script also initializes the repository's Git submodules. Empty
-submodule directories contain no Python source, so neither Python nor an IDE can
-resolve imports from them.
+The setup script also initializes the repository's Git submodules, including
+nested submodules. It does not create virtual environments or install
+development requirements inside submodules. Existing submodule environments
+are left unchanged.
 
 It installs the pinned development packages from `requirements-dev.txt` into
 the local environment. This guarantees that pytest, QGIS stubs, and PyQt5 stubs
@@ -62,9 +63,22 @@ are available even when the QGIS installation does not include them. The stub
 packages provide completion, type information, and navigation for the native
 QGIS and Qt APIs.
 
-The script may be rerun after a QGIS upgrade. Its generated files (`.venv` and
-`.env`) are machine-local and ignored. The VS Code settings and setup script are
-shared by the repository.
+For a Git checkout, the setup script installs the root repository's
+pre-commit configuration in the root and every initialized submodule, using
+the root `.venv`. The root hook is skipped when the plugin is not a Git
+checkout. After installing each hook, setup deletes `pre-commit.legacy`,
+including custom hooks that pre-commit moved there. Checks configured only in
+those hooks will not run. Back up any hook logic you want to keep before
+running setup. A `pre-commit.legacy.disabled` file is deleted only if it
+contains just `#!/bin/bash`.
+
+Every run deletes an existing `.venv` and creates it from scratch, then
+reinstalls the development packages and pre-commit hooks. Packages installed
+into `.venv` manually are therefore lost. Rerun the script after a QGIS or
+Python upgrade. On Windows, close VS Code first if `.venv` cannot be deleted
+because its interpreter is in use. The generated `.venv`, including
+`.venv/qgis-dev.env`, is machine-local and ignored. The VS Code settings and
+setup script are shared by the repository.
 
 ## Why the batch file is not selected as the interpreter
 
@@ -93,6 +107,15 @@ QGIS exactly. The setup script avoids that mismatch.
 
 ## Linting and formatting
 
+- The pre-commit hook sorts imports and formats staged Python files with Ruff
+  and runs Gitleaks on staged changes; it does not run other lint checks or
+  report their warnings and errors. If Ruff modifies a file, the commit stops;
+  stage the file again and repeat the commit. If an import must keep its
+  position, for example because of a circular import, mark it with
+  `# isort: skip`. Gitleaks must be on `PATH` or, on Windows, installed as
+  `Git\gitleaks.exe` under `Program Files`. If it is unavailable, the hook
+  fails. `pre-commit run --all-files` sorts imports and formats all tracked
+  files, but Gitleaks still scans only staged changes.
 - Pylance uses the QGIS-derived `.venv` for imports and type analysis.
 - Pylance is selected explicitly because the optional ty extension otherwise
   changes VS Code's default Python language server to `None`.
@@ -100,7 +123,8 @@ QGIS exactly. The setup script avoids that mismatch.
   the QGIS plugin package retain their relative-import context.
 - Ruff runs as its own native language server, so linting and PEP 8 checks do not
   depend on launching QGIS Python.
-- Ruff is the default formatter with a line length of 120.
+- Ruff is the default formatter with a line length of 120. It also formats code
+  examples in docstrings.
 - If the Pylint extension is installed, its workspace configuration uses the
   same interpreter and suppresses false `no-name-in-module` reports for members
   exported dynamically by QGIS's SIP-generated modules.
@@ -110,7 +134,7 @@ QGIS exactly. The setup script avoids that mismatch.
 VS Code discovers pytest tests from the parent QGIS plugins directory so the
 plugin keeps its package context and relative imports work.
 
-The generated `.env` records the selected QGIS installation and environment
+The generated `.venv/qgis-dev.env` records the selected QGIS installation and environment
 name and disables user-site packages so undeclared personal installations cannot
 hide missing dependencies. It does not set `PYTHONHOME`; the setup script also
 removes an inherited `PYTHONHOME` before invoking Python.
@@ -125,8 +149,7 @@ not over the virtual environment's packages.
   change which Python interpreter is used.
 - If `qgis` cannot be imported on Windows, rerun the setup script with the exact
   QGIS installation directory and reload VS Code.
-- If QGIS was upgraded in place and imports fail, delete `.venv` and rerun the
-  script.
+- If QGIS was upgraded in place and imports fail, rerun the script.
 - If Ruff is missing, accept the workspace's recommended extensions.
 - If QGIS or Qt completion is missing, accept the Pylance recommendation and run
   **Developer: Reload Window** after rerunning the setup script.

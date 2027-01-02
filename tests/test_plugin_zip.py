@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import tempfile
-
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from ..to_plugin_zip import build
+
 
 def test_build_plugin_zip():
     repo_source = Path(__file__).parent.parent

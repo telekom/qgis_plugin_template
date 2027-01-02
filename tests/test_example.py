@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-""" Example pytest cases for plugin development. """
+"""Example pytest cases for plugin development."""
 
 import os
 
@@ -21,12 +21,13 @@ def test_python_exe():
 
 
 def test_always():
-    """ run this test always """
+    """Run this test always"""
 
 
 @pytest.mark.skipif(
     "PLUGIN_PYTEST_GUI_EXAMPLE" not in os.environ,
-    reason="PLUGIN_PYTEST_GUI_EXAMPLE is not set by the selected env file")
+    reason="PLUGIN_PYTEST_GUI_EXAMPLE is not set by the selected env file",
+)
 def test_pytest_environment_variable_from_env_file():
-    """ Run only when the example environment variable is set by the GUI. """
+    """Run only when the example environment variable is set by the GUI."""
     assert os.environ["PLUGIN_PYTEST_GUI_EXAMPLE"]

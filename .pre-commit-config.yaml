@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Deutsche Telekom Technik GmbH
+# SPDX-License-Identifier: GPL-3.0-only
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        name: ruff import sorting
+        args: [--select, I, --fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: Gitleaks
+        language: system
+        entry: >-
+          bash -c '
+          if command -v gitleaks >/dev/null 2>&1; then
+            exec gitleaks protect --staged --redact;
+          fi;
+          if command -v cygpath >/dev/null 2>&1; then
+            git_gitleaks="$(cygpath -u "${ProgramFiles:-C:\Program Files}")/Git/gitleaks.exe";
+            if [ -x "$git_gitleaks" ]; then
+              exec "$git_gitleaks" protect --staged --redact;
+            fi;
+          fi;
+          printf "%s\n" "Gitleaks not found. Install it and add it to PATH." >&2;
+          exit 1'
+        always_run: true
+        pass_filenames: false

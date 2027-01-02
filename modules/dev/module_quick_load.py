@@ -2,14 +2,14 @@
 # SPDX-FileCopyrightText: 2026 Deutsche Telekom IT GmbH <leonard.buhl@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import sys
-import inspect
 import importlib
+import inspect
+import sys
 from pathlib import Path
 from typing import Optional
 
-from qgis.PyQt.QtWidgets import QFrame, QFileDialog
 from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtWidgets import QFileDialog, QFrame
 
 from ...submodules.base.ui.base_class import UiModuleBase
 
@@ -17,11 +17,11 @@ FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 
 
 class ClassNotFoundException(Exception):
-    """ Raised when no suitable class is found in the loaded .py file. """
+    """Raised when no suitable class is found in the loaded .py file."""
 
 
 class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
-    """ A simple UI to test loading of .py files containing classes inheriting from UiModuleBase. """
+    """A simple UI to test loading of .py files containing classes inheriting from UiModuleBase."""
 
     def __init__(self, **kwargs: dict):
         super().__init__(**kwargs)
@@ -42,9 +42,9 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
         self.Btn_Unload_UI.setIcon(QIcon(self.getThemeIcon("mIconClose.svg")))
 
     def __load_to_ui(self):
-        """ Load a .py file containing a class inheriting from UiModuleBase and display it either as a popup
-            or in the replacement frame.
-            The file must be located inside the plugin directory and use relative imports if needed.
+        """Load a .py file containing a class inheriting from UiModuleBase and display it either as a popup
+        or in the replacement frame.
+        The file must be located inside the plugin directory and use relative imports if needed.
         """
 
         if self.is_loaded:
@@ -57,10 +57,9 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
             return
 
         directory = self._last_directory or self.get_plugin().plugin_dir
-        file_path, _ = QFileDialog.getOpenFileName(self,
-                                                   "Select Python file",
-                                                   directory=directory,
-                                                   filter="Python Files (*.py)")
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Select Python file", directory=directory, filter="Python Files (*.py)"
+        )
         if not file_path or not Path(file_path).exists():
             return
         self._last_directory = str(Path(file_path).parent)
@@ -73,9 +72,7 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
             return
 
         if self.RadioBtn_Popup.isChecked():
-            module = self.add_module("LoadedModule",
-                                     found_class,
-                                     parent=self.iface.mainWindow())
+            module = self.add_module("LoadedModule", found_class, parent=self.iface.mainWindow())
             module.show()
         elif self.RadioBtn_Replacement.isChecked():
             try:
@@ -84,15 +81,16 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
             except AttributeError as e:
                 self.__cleanup_failed_loaded_module()
                 self.is_loaded = False
-                self.critical("Load UI", f"Modul kann nicht als Replacement-Modul geladen werden. "
-                              f"Siehe Fehlertext: {e}")
+                self.critical(
+                    "Load UI", f"Modul kann nicht als Replacement-Modul geladen werden. Siehe Fehlertext: {e}"
+                )
         else:
             return
 
     def __reload_ui(self):
-        """ Reload the previously loaded UI from disk without prompting for a file.
-            For popup mode, opens a new popup from the last file.
-            For replacement mode, unloads the current widget and replaces it with a fresh instance.
+        """Reload the previously loaded UI from disk without prompting for a file.
+        For popup mode, opens a new popup from the last file.
+        For replacement mode, unloads the current widget and replaces it with a fresh instance.
         """
         if not self._last_file_path or not Path(self._last_file_path).exists():
             return
@@ -109,8 +107,9 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
             except AttributeError as e:
                 self.__cleanup_failed_loaded_module(previous_module)
                 self.is_loaded = previous_module is not None
-                self.critical("Load UI", f"Modul kann nicht als Replacement-Modul geladen werden. "
-                              f"Siehe Fehlertext: {e}")
+                self.critical(
+                    "Load UI", f"Modul kann nicht als Replacement-Modul geladen werden. Siehe Fehlertext: {e}"
+                )
                 return
 
             if previous_module:
@@ -122,15 +121,13 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
             except ClassNotFoundException as e:
                 self.critical("Load UI", str(e))
                 return
-            module = self.add_module("LoadedModule",
-                                     found_class,
-                                     parent=self.iface.mainWindow())
+            module = self.add_module("LoadedModule", found_class, parent=self.iface.mainWindow())
             module.show()
 
     def __unload_ui(self):
-        """ Unload the currently loaded UI module and reset the replacement frame to its default state.
-            For replacement mode, the widget is removed and replaced with an empty QFrame.
-            For popup mode, the module is unloaded without any frame manipulation.
+        """Unload the currently loaded UI module and reset the replacement frame to its default state.
+        For replacement mode, the widget is removed and replaced with an empty QFrame.
+        For popup mode, the module is unloaded without any frame manipulation.
         """
         mod = self._modules.get("LoadedModule")
         if self.RadioBtn_Replacement.isChecked():
@@ -144,7 +141,7 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
             self.is_loaded = False
 
     def __cleanup_failed_loaded_module(self, previous_module=None):
-        """ Remove a partially registered replacement module after a failed load. """
+        """Remove a partially registered replacement module after a failed load."""
         failed_module = self._modules.pop("LoadedModule", None)
         if failed_module is not None and failed_module is not previous_module:
             failed_module.unload(self_unload=False)
@@ -152,13 +149,13 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
             self._modules["LoadedModule"] = previous_module
 
     def __get_class_from_file(self, file_path: str):
-        """ Try to load the file as a module and find a class inheriting from UiModuleBase.
-            The file must be located inside the plugin directory and use relative imports if needed.
+        """Try to load the file as a module and find a class inheriting from UiModuleBase.
+        The file must be located inside the plugin directory and use relative imports if needed.
 
-            :param file_path: path to the .py file to load
-            :return: the first class found in the file that inherits from UiModuleBase
-            :raises ClassNotFoundException: if the file is not inside the plugin directory or no
-                suitable class is found
+        :param file_path: path to the .py file to load
+        :return: the first class found in the file that inherits from UiModuleBase
+        :raises ClassNotFoundException: if the file is not inside the plugin directory or no
+            suitable class is found
         """
         plugin_dir = Path(self.get_plugin().plugin_dir).resolve()
         file_path_resolved = Path(file_path).resolve()
@@ -198,14 +195,10 @@ class UIQuickCheck(UiModuleBase, QFrame, FORM_CLASS):
         classes = [
             obj
             for name, obj in inspect.getmembers(module, inspect.isclass)
-            if obj.__module__ == module.__name__
-            and issubclass(obj, UiModuleBase)
-            and obj is not UiModuleBase
+            if obj.__module__ == module.__name__ and issubclass(obj, UiModuleBase) and obj is not UiModuleBase
         ]
 
         if not classes:
-            raise ClassNotFoundException(
-                f"No class inheriting from {UiModuleBase.__name__} found in {file_path}"
-            )
+            raise ClassNotFoundException(f"No class inheriting from {UiModuleBase.__name__} found in {file_path}")
 
         return classes[0]

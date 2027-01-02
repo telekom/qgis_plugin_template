@@ -13,6 +13,57 @@ SPDX-License-Identifier: CC0-1.0
 ## Description
 This repository is a template structure for QGIS plugins.
 
+## Pre-commit hook
+
+The QGIS development setup described in
+[docs/vscode-development.md](docs/vscode-development.md) installs the root
+pre-commit hook in the checkout and all initialized submodules.
+It uses the root `.venv` and `.pre-commit-config.yaml`; it does not create
+submodule virtual environments. Setup removes existing `pre-commit.legacy`
+hooks, so checks configured only in those hooks will not run. The hook sorts
+imports and formats staged Python files with Ruff and runs Gitleaks on staged
+changes. If Ruff modifies a file, the commit stops; stage the file again and
+repeat the commit. Gitleaks must be on `PATH` or,
+on Windows, installed as `Git\gitleaks.exe` under `Program Files`. A missing
+Gitleaks installation blocks the commit. To install the
+root hook manually from Git Bash in the repository root:
+
+```bash
+./.venv/Scripts/pre-commit.exe install
+```
+
+To run the checks manually on staged files, use:
+
+```bash
+./.venv/Scripts/pre-commit.exe run
+```
+
+Add `--all-files` to sort imports and format all tracked files:
+
+```bash
+./.venv/Scripts/pre-commit.exe run --all-files
+```
+
+Gitleaks still scans only staged changes when `--all-files` is supplied. The
+Git hook does not run other lint checks or report their warnings and errors.
+
+## Format the base submodule manually
+
+From the repository root in Git Bash, sort imports and format Python files in
+the base submodule with:
+
+```bash
+./.venv/Scripts/ruff.exe check --select I --fix submodules/base
+./.venv/Scripts/ruff.exe format submodules/base
+```
+
+To check or preview the changes without modifying files:
+
+```bash
+./.venv/Scripts/ruff.exe check --select I --diff submodules/base
+./.venv/Scripts/ruff.exe format --check --diff submodules/base
+```
+
 ## Configuration files
 
 Some folders requires extra config files.

@@ -8,6 +8,7 @@ from ...submodules.base.ui.base_class import UiModuleBase
 
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 
+
 class TestFocus(UiModuleBase, QMainWindow, FORM_CLASS):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
