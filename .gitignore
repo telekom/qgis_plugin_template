@@ -10,7 +10,7 @@ __pycache__/
 
 # Development
 .venv/
-.env
+*.env
 
 # No GeoPackages
 *.gpkg*
