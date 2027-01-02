@@ -27,6 +27,7 @@ def build(zip_file_name, repo_location, destination_zip_file, *, ignore_paths: O
         ".gitlab-ci.yml",
         ".gitlab",
         "_cicd",
+        ".venv",
         "README.md",
         "docs",
         "tests",
